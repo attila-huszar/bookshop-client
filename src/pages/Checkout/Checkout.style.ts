@@ -23,11 +23,24 @@ export const StyledCheckout = styled.section`
   }
 `
 
-export const CheckoutColumns = styled.div`
+export const CheckoutLayout = styled.form`
+  --checkout-gap: clamp(1rem, 2.5vw, 1.75rem);
+
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: clamp(1rem, 2.5vw, 1.75rem);
+  gap: var(--checkout-gap);
+
+  ${media.up('md')`
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  `}
+`
+
+export const CheckoutFields = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--checkout-gap);
+  min-inline-size: 0;
 `
 
 export const CheckoutPanel = styled.section`
@@ -48,11 +61,18 @@ export const CheckoutPanel = styled.section`
 
 export const CheckoutActions = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.75rem;
 `
 
-export const PaymentPanel = styled(CheckoutPanel).attrs({ as: 'form' })`
+export const CheckoutSummary = styled(CheckoutPanel)`
+  background: var(--color-surface-container-low);
+
+  ${media.up('md')`
+    position: sticky;
+    inset-block-start: calc(var(--storefront-header-height, 0px) + 1rem);
+  `}
+
   #payment-message,
   #cancel-message {
     padding: 0.625rem 1rem;
@@ -64,22 +84,12 @@ export const PaymentPanel = styled(CheckoutPanel).attrs({ as: 'form' })`
   }
 
   .checkout-review {
-    padding: 1rem;
-    border: 1px solid var(--color-outline-variant);
-    border-radius: var(--button-radius);
-    background-color: var(--color-surface-container-low);
     font-size: 0.875rem;
 
-    h4 {
-      margin-bottom: 0.5rem;
-      color: var(--color-on-surface-variant);
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
     p {
-      padding-top: 0.625rem;
-      border-top: 1px solid var(--color-outline-variant);
+      padding-block-start: 0.75rem;
+      border-block-start: 1px solid var(--color-outline-variant);
+      font-size: 1rem;
       font-weight: 700;
     }
 
@@ -104,6 +114,9 @@ export const PaymentPanel = styled(CheckoutPanel).attrs({ as: 'form' })`
   }
 
   .checkout-terms {
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--color-outline-variant);
+
     .checkout-terms-acceptance {
       display: flex;
       align-items: flex-start;

@@ -26,7 +26,12 @@ vi.mock('@stripe/react-stripe-js', () => ({
 }))
 vi.mock('./components', () => ({
   AddressForm: () => <p>Shipping form</p>,
-  CheckoutForm: () => <p>Payment form</p>,
+  CheckoutForm: ({ children }: { children: React.ReactNode }) => (
+    <>
+      {children}
+      <p>Payment form</p>
+    </>
+  ),
 }))
 vi.mock('./components/PaymentStatus/PaymentStatus', () => ({
   PaymentStatus: () => <p>Payment result</p>,

@@ -17,7 +17,7 @@ import { stripeKey } from '@/constants/envConfig'
 import { uiTiming } from '@/constants/time'
 import type { StripeElementsOptions } from '@/types'
 import { checkoutAppearance } from './Checkout.constants'
-import { CheckoutColumns, StyledCheckout } from './Checkout.style'
+import { StyledCheckout } from './Checkout.style'
 import { AddressForm, CheckoutForm } from './components'
 
 const PaymentStatus = lazy(() =>
@@ -149,10 +149,9 @@ export function Checkout() {
               <PaymentStatus />
             </Suspense>
           ) : (
-            <CheckoutColumns>
+            <CheckoutForm>
               <AddressForm />
-              <CheckoutForm />
-            </CheckoutColumns>
+            </CheckoutForm>
           )}
         </Elements>
       </ErrorBoundary>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type PropsWithChildren, useEffect, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import {
@@ -21,7 +21,10 @@ import { SpinnerIcon } from '@/assets/svg'
 import {
   CheckoutActions,
   CheckoutButton,
-  PaymentPanel,
+  CheckoutFields,
+  CheckoutLayout,
+  CheckoutPanel,
+  CheckoutSummary,
 } from '../../Checkout.style'
 
 const paymentElementOptions: StripePaymentElementOptions = {
@@ -36,7 +39,7 @@ const paymentElementOptions: StripePaymentElementOptions = {
   },
 }
 
-export function CheckoutForm() {
+export function CheckoutForm({ children }: PropsWithChildren) {
   const { t, language, formatAmount } = useLanguage()
   const { userData } = useAppSelector(userSelector)
   const payment = useAppSelector((state) => state.payment.payment)
@@ -148,167 +151,170 @@ export function CheckoutForm() {
   }
 
   return (
-    <PaymentPanel
-      aria-labelledby="checkout-payment-title"
+    <CheckoutLayout
+      aria-label={t('checkout.title')}
       onSubmit={(e) => {
         setCancelError(null)
         void handleSubmit(e)
       }}>
-      <h3 id="checkout-payment-title">{t('checkout.paymentDetails')}</h3>
-      {!userData?.email && (
-        <LinkAuthenticationElement
-          options={{ defaultValues: { email: linkEmail } }}
-          onChange={(e) => {
-            setLinkEmail(e.value.email)
-            clearError()
-            setCancelError(null)
-          }}
-        />
-      )}
-      <PaymentElement
-        id="payment-element"
-        options={paymentElementOptions}
-        onChange={() => {
-          clearError()
-          setCancelError(null)
-        }}
-      />
-      {order && (
-        <section
-          className="checkout-review"
-          lang={language}
-          aria-label={t('checkout.summary')}>
-          <h4>{t('checkout.summary')}</h4>
-          <ul>
-            {order.items.map((item) => (
-              <li key={item.id}>
-                <span>
-                  {item.title}
-                  {item.author ? ` — ${item.author}` : ''} × {item.quantity}
-                </span>
-                <span>
-                  {formatAmount(
-                    calculatePriceCents(
-                      item.price,
-                      item.discount,
-                      item.quantity,
-                    ) / 100,
-                  )}{' '}
-                  {currency}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p>{t('checkout.total', { amount, currency })}</p>
-        </section>
-      )}
-      <div className="checkout-terms" lang={language}>
-        {terms ? (
-          <div className="checkout-terms-acceptance">
-            <input
-              id="checkout-terms-accepted"
-              name="termsAccepted"
-              aria-labelledby="checkout-terms-label"
-              type="checkbox"
-              required
-              checked={termsAccepted}
-              disabled={isPaymentBusy}
-              onChange={(event) => {
-                setAcceptedTermsKey(event.target.checked ? termsKey : null)
+      <CheckoutFields>
+        {children}
+        <CheckoutPanel aria-labelledby="checkout-payment-title">
+          <h3 id="checkout-payment-title">{t('checkout.paymentDetails')}</h3>
+          {!userData?.email && (
+            <LinkAuthenticationElement
+              options={{ defaultValues: { email: linkEmail } }}
+              onChange={(e) => {
+                setLinkEmail(e.value.email)
                 clearError()
+                setCancelError(null)
               }}
             />
-            <span id="checkout-terms-label">
-              <Trans
-                i18nKey="terms.acceptance"
-                components={{
-                  label: <label htmlFor="checkout-terms-accepted" />,
-                  termsLink: (
-                    <a
-                      href={terms.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      title={t('terms.open')}
-                    />
-                  ),
+          )}
+          <PaymentElement
+            id="payment-element"
+            options={paymentElementOptions}
+            onChange={() => {
+              clearError()
+              setCancelError(null)
+            }}
+          />
+        </CheckoutPanel>
+      </CheckoutFields>
+      <CheckoutSummary aria-labelledby="checkout-summary-title" lang={language}>
+        <h3 id="checkout-summary-title">{t('checkout.summary')}</h3>
+        {order && (
+          <div className="checkout-review">
+            <ul>
+              {order.items.map((item) => (
+                <li key={item.id}>
+                  <span>
+                    {item.title}
+                    {item.author ? ` — ${item.author}` : ''} × {item.quantity}
+                  </span>
+                  <span>
+                    {formatAmount(
+                      calculatePriceCents(
+                        item.price,
+                        item.discount,
+                        item.quantity,
+                      ) / 100,
+                    )}{' '}
+                    {currency}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p>{t('checkout.total', { amount, currency })}</p>
+          </div>
+        )}
+        <div className="checkout-terms">
+          {terms ? (
+            <div className="checkout-terms-acceptance">
+              <input
+                id="checkout-terms-accepted"
+                name="termsAccepted"
+                aria-labelledby="checkout-terms-label"
+                type="checkbox"
+                required
+                checked={termsAccepted}
+                disabled={isPaymentBusy}
+                onChange={(event) => {
+                  setAcceptedTermsKey(event.target.checked ? termsKey : null)
+                  clearError()
                 }}
               />
+              <span id="checkout-terms-label">
+                <Trans
+                  i18nKey="terms.acceptance"
+                  components={{
+                    label: <label htmlFor="checkout-terms-accepted" />,
+                    termsLink: (
+                      <a
+                        href={terms.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={t('terms.open')}
+                      />
+                    ),
+                  }}
+                />
+              </span>
+            </div>
+          ) : (
+            <p role="status">
+              {isTermsLoading && (
+                <SpinnerIcon width={20} height={20} aria-hidden="true" />
+              )}
+              <span>
+                {isTermsLoading
+                  ? t('terms.loading')
+                  : hasTermsError
+                    ? t('terms.loadError')
+                    : t('terms.unavailable')}
+              </span>
+            </p>
+          )}
+          {hasTermsError && (
+            <CheckoutButton
+              type="button"
+              $color="neutral"
+              $inverted
+              onClick={() => void refetchTerms()}>
+              {t('terms.reload')}
+            </CheckoutButton>
+          )}
+        </div>
+        <CheckoutButton
+          type="submit"
+          disabled={isPaymentBusy || !canSubmit}
+          aria-busy={isLoading}
+          $shadow
+          id="submit">
+          {isLoading ? (
+            <span className="payment-submit-status">
+              <span className="spinner" aria-hidden="true" />
+              {t('checkout.submittingPayment')}
             </span>
-          </div>
-        ) : (
-          <p role="status">
-            {isTermsLoading && (
-              <SpinnerIcon width={20} height={20} aria-hidden="true" />
-            )}
-            <span>
-              {isTermsLoading
-                ? t('terms.loading')
-                : hasTermsError
-                  ? t('terms.loadError')
-                  : t('terms.unavailable')}
-            </span>
-          </p>
-        )}
-        {hasTermsError && (
+          ) : (
+            orderButtonLabel
+          )}
+        </CheckoutButton>
+        {hasCartChanged && <p role="status">{t('checkout.basketChanged')}</p>}
+        <CheckoutActions>
           <CheckoutButton
             type="button"
+            onClick={() => void navigate(`/${ROUTE.CART}`)}
+            disabled={isPaymentBusy}
             $color="neutral"
-            $inverted
-            onClick={() => void refetchTerms()}>
-            {t('terms.reload')}
+            $textSize="md"
+            $inverted>
+            {t('common.actions.backToCart')}
           </CheckoutButton>
+          <CheckoutButton
+            type="button"
+            onClick={() => void handleCancel()}
+            disabled={isPaymentBusy}
+            $color="neutral"
+            $textSize="md">
+            {isCanceling
+              ? t('checkout.canceling')
+              : cancelError
+                ? t('checkout.cancelRetry')
+                : t('checkout.cancel')}
+          </CheckoutButton>
+        </CheckoutActions>
+        {cancelError && (
+          <div id="cancel-message" role="alert">
+            {getErrorMessage(cancelError, t('checkout.cancelError'))}
+          </div>
         )}
-      </div>
-      <CheckoutButton
-        type="submit"
-        disabled={isPaymentBusy || !canSubmit}
-        aria-busy={isLoading}
-        $shadow
-        lang={language}
-        id="submit">
-        {isLoading ? (
-          <span className="payment-submit-status">
-            <span className="spinner" aria-hidden="true" />
-            {t('checkout.submittingPayment')}
-          </span>
-        ) : (
-          orderButtonLabel
+        {error && (
+          <div id="payment-message" role="alert">
+            {error}
+          </div>
         )}
-      </CheckoutButton>
-      {hasCartChanged && <p role="status">{t('checkout.basketChanged')}</p>}
-      <CheckoutActions>
-        <CheckoutButton
-          type="button"
-          onClick={() => void navigate(`/${ROUTE.CART}`)}
-          disabled={isPaymentBusy}
-          $color="neutral"
-          $textSize="md"
-          $inverted>
-          {t('common.actions.backToCart')}
-        </CheckoutButton>
-        <CheckoutButton
-          type="button"
-          onClick={() => void handleCancel()}
-          disabled={isPaymentBusy}
-          $color="neutral"
-          $textSize="md">
-          {isCanceling
-            ? t('checkout.canceling')
-            : cancelError
-              ? t('checkout.cancelRetry')
-              : t('checkout.cancel')}
-        </CheckoutButton>
-      </CheckoutActions>
-      {cancelError && (
-        <div id="cancel-message" role="alert">
-          {getErrorMessage(cancelError, t('checkout.cancelError'))}
-        </div>
-      )}
-      {error && (
-        <div id="payment-message" role="alert">
-          {error}
-        </div>
-      )}
-    </PaymentPanel>
+      </CheckoutSummary>
+    </CheckoutLayout>
   )
 }

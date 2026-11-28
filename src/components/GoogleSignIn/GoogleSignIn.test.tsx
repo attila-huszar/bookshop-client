@@ -233,6 +233,15 @@ it('hides the Google section silently when the script fails to load', () => {
   expect(toast.error).not.toHaveBeenCalled()
 })
 
+it('hides Google sign-in when another Google service is present without accounts', () => {
+  vi.stubGlobal('google', { maps: {} })
+  renderSignIn(<GoogleSignIn disabled={false} onCredential={onCredential} />)
+  fireEvent.load(providerScript())
+
+  expect(usersTransport.postGoogleNonce).not.toHaveBeenCalled()
+  expect(screen.queryByRole('separator')).not.toBeInTheDocument()
+})
+
 it('requires a successful nonce request before rendering sign-in', async () => {
   vi.mocked(usersTransport.postGoogleNonce).mockRejectedValueOnce(
     new Error('Offline'),
