@@ -1,11 +1,14 @@
+import { useTranslation } from 'react-i18next'
 import { AddressElement } from '@stripe/react-stripe-js'
 import { userSelector } from '@/store/selectors'
 import { useAppSelector } from '@/hooks/redux'
 import { defaultCountry } from '@/constants/defaultValues'
 import { googleMapsKey } from '@/constants/envConfig'
 import type { StripeAddressElementOptions } from '@/types'
+import { CheckoutPanel } from '../../Checkout.style'
 
 export function AddressForm() {
+  const { t } = useTranslation()
   const { userData } = useAppSelector(userSelector)
 
   const addressOptions: StripeAddressElementOptions = {
@@ -38,5 +41,10 @@ export function AddressForm() {
     }
   }
 
-  return <AddressElement options={addressOptions} className="stripe-form" />
+  return (
+    <CheckoutPanel aria-labelledby="checkout-shipping-title">
+      <h3 id="checkout-shipping-title">{t('checkout.shippingAddress')}</h3>
+      <AddressElement options={addressOptions} />
+    </CheckoutPanel>
+  )
 }

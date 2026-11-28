@@ -16,7 +16,8 @@ import { checkoutQueryParams } from '@/helpers/checkout'
 import { stripeKey } from '@/constants/envConfig'
 import { uiTiming } from '@/constants/time'
 import type { StripeElementsOptions } from '@/types'
-import { StyledCheckout } from './Checkout.style'
+import { checkoutAppearance } from './Checkout.constants'
+import { CheckoutColumns, StyledCheckout } from './Checkout.style'
 import { AddressForm, CheckoutForm } from './components'
 
 const PaymentStatus = lazy(() =>
@@ -128,12 +129,15 @@ export function Checkout() {
   const options: StripeElementsOptions = {
     locale: language,
     clientSecret: checkoutPaymentToken,
-    appearance: { theme: 'stripe', variables: {} },
+    appearance: checkoutAppearance,
     loader: 'auto',
   }
 
   return (
-    <StyledCheckout>
+    <StyledCheckout aria-labelledby="checkout-title">
+      <h2 id="checkout-title">
+        {t(isStripeReturn ? 'common.fields.paymentStatus' : 'checkout.title')}
+      </h2>
       <ErrorBoundary
         fallbackRender={(props) => <StripeErrorFallback {...props} />}>
         <Elements stripe={stripePromise} options={options}>
@@ -145,10 +149,10 @@ export function Checkout() {
               <PaymentStatus />
             </Suspense>
           ) : (
-            <>
+            <CheckoutColumns>
               <AddressForm />
               <CheckoutForm />
-            </>
+            </CheckoutColumns>
           )}
         </Elements>
       </ErrorBoundary>

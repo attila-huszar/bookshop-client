@@ -255,6 +255,8 @@
     "ready": "A fizetés előkészítése kész. Átirányítás..."
   },
   "checkout": {
+    "shippingAddress": "Szállítási cím",
+    "paymentDetails": "Fizetési adatok",
     "title": "Fizetés",
     "loading": "Fizetés betöltése",
     "error": "A fizetés betöltése nem sikerült. Kérjük, próbálja újra később.",

@@ -18,7 +18,11 @@ import { calculatePriceCents } from '@/helpers/pricing'
 import { defaultCurrency } from '@/constants/defaultValues'
 import type { ApiError, StripePaymentElementOptions } from '@/types'
 import { SpinnerIcon } from '@/assets/svg'
-import { CheckoutButton } from '../../Checkout.style'
+import {
+  CheckoutActions,
+  CheckoutButton,
+  PaymentPanel,
+} from '../../Checkout.style'
 
 const paymentElementOptions: StripePaymentElementOptions = {
   layout: 'accordion',
@@ -144,13 +148,13 @@ export function CheckoutForm() {
   }
 
   return (
-    <form
-      className="stripe-form"
-      id="payment-form"
+    <PaymentPanel
+      aria-labelledby="checkout-payment-title"
       onSubmit={(e) => {
         setCancelError(null)
         void handleSubmit(e)
       }}>
+      <h3 id="checkout-payment-title">{t('checkout.paymentDetails')}</h3>
       {!userData?.email && (
         <LinkAuthenticationElement
           options={{ defaultValues: { email: linkEmail } }}
@@ -174,7 +178,7 @@ export function CheckoutForm() {
           className="checkout-review"
           lang={language}
           aria-label={t('checkout.summary')}>
-          <h3>{t('checkout.summary')}</h3>
+          <h4>{t('checkout.summary')}</h4>
           <ul>
             {order.items.map((item) => (
               <li key={item.id}>
@@ -259,6 +263,7 @@ export function CheckoutForm() {
         type="submit"
         disabled={isPaymentBusy || !canSubmit}
         aria-busy={isLoading}
+        $shadow
         lang={language}
         id="submit">
         {isLoading ? (
@@ -271,38 +276,39 @@ export function CheckoutForm() {
         )}
       </CheckoutButton>
       {hasCartChanged && <p role="status">{t('checkout.basketChanged')}</p>}
-      <CheckoutButton
-        type="button"
-        onClick={() => void navigate(`/${ROUTE.CART}`)}
-        disabled={isPaymentBusy}
-        $color="neutral"
-        $inverted>
-        {t('common.actions.backToCart')}
-      </CheckoutButton>
-      <CheckoutButton
-        type="button"
-        onClick={() => void handleCancel()}
-        disabled={isPaymentBusy}
-        $color="neutral"
-        $inverted>
-        <span>
+      <CheckoutActions>
+        <CheckoutButton
+          type="button"
+          onClick={() => void navigate(`/${ROUTE.CART}`)}
+          disabled={isPaymentBusy}
+          $color="neutral"
+          $textSize="md"
+          $inverted>
+          {t('common.actions.backToCart')}
+        </CheckoutButton>
+        <CheckoutButton
+          type="button"
+          onClick={() => void handleCancel()}
+          disabled={isPaymentBusy}
+          $color="neutral"
+          $textSize="md">
           {isCanceling
             ? t('checkout.canceling')
             : cancelError
               ? t('checkout.cancelRetry')
               : t('checkout.cancel')}
-        </span>
-      </CheckoutButton>
+        </CheckoutButton>
+      </CheckoutActions>
       {cancelError && (
-        <div id="cancel-message" role="alert" style={{ marginTop: '1rem' }}>
+        <div id="cancel-message" role="alert">
           {getErrorMessage(cancelError, t('checkout.cancelError'))}
         </div>
       )}
       {error && (
-        <div id="payment-message" role="alert" className="error">
+        <div id="payment-message" role="alert">
           {error}
         </div>
       )}
-    </form>
+    </PaymentPanel>
   )
 }

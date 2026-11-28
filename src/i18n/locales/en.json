@@ -255,6 +255,8 @@
     "ready": "Checkout session ready. Redirecting..."
   },
   "checkout": {
+    "shippingAddress": "Shipping address",
+    "paymentDetails": "Payment details",
     "title": "Checkout",
     "loading": "Loading your checkout",
     "error": "Failed to load checkout, please try again later.",

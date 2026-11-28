@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 import {
   createBrowserRouter,
@@ -69,6 +69,12 @@ const routes: RouteObject[] = [
         handle: pageTitle('cart.title'),
       },
       {
+        path: ROUTE.CHECKOUT,
+        Component: Checkout,
+        loader: checkoutLoader,
+        handle: pageTitle('checkout.title'),
+      },
+      {
         path: ROUTE.VERIFICATION,
         lazy: () => import('@/pages/VerifyEmail/VerifyEmail'),
         handle: pageTitle('auth.verifyEmail'),
@@ -124,18 +130,6 @@ const routes: RouteObject[] = [
         handle: pageTitle('notFound.pageTitle'),
       },
     ],
-  },
-  {
-    path: ROUTE.CHECKOUT,
-    element: (
-      <main tabIndex={-1}>
-        <Suspense fallback={<Loading fullScreen />}>
-          <Checkout />
-        </Suspense>
-      </main>
-    ),
-    loader: checkoutLoader,
-    handle: pageTitle('checkout.title'),
   },
   cmsRoute,
 ]
