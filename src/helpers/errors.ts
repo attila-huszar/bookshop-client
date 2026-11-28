@@ -99,6 +99,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/** Read the HTTP status attached by the RTK Query API adapter. */
+export function getApiErrorStatus(error: unknown): number | undefined {
+  return isRecord(error) && typeof error.status === 'number'
+    ? error.status
+    : undefined
+}
+
 /** Check known enum values against the exhaustive translation map, excluding inherited keys. */
 function isErrorCode(code: string): code is ErrorCode {
   return Object.hasOwn(apiErrorKeys, code)

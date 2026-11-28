@@ -3,8 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { type NavigateOptions, useNavigate } from 'react-router'
 import { LottieLight } from 'lottie-react'
 import { ROUTE } from '@/routes/route'
-import { cartClear } from '@/store/slices/cart'
-import { resetCheckout } from '@/store/thunks/checkout'
+import {
+  completeCheckout,
+  getCheckoutPaymentId,
+  resetCheckout,
+} from '@/store/thunks/checkout'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePaymentStatus } from '@/hooks/usePaymentStatus'
@@ -44,11 +47,14 @@ export function PaymentStatus() {
 
     handledPaymentId.current = paymentId
 
-    dispatch(cartClear())
+    void dispatch(completeCheckout(paymentId))
   }, [dispatch, isStripeSuccess, paymentId])
 
   const leaveCheckout = (path: string, options?: NavigateOptions) => {
-    dispatch(resetCheckout())
+    if (type === 'canceled' && getCheckoutPaymentId() === paymentId) {
+      dispatch(resetCheckout())
+    }
+
     void navigate(path, options)
   }
 

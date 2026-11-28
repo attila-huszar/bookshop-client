@@ -1,4 +1,4 @@
-import { type ChangeEvent, Fragment, useEffect, useRef } from 'react'
+import { type ChangeEvent, Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { i18n } from '@/i18n'
 import { ROUTE } from '@/routes/route'
@@ -65,12 +65,13 @@ export function Cart() {
     error: cartError,
     refetch,
   } = useCart()
-  const payment = useAppSelector((state) => state.payment.payment)
   const phase = useAppSelector((state) => state.payment.phase)
   const isRestoringSession = useAppSelector((state) => state.auth.isRestoring)
+  const [isStartingCheckout, setIsStartingCheckout] = useState(false)
   const paymentIsLoading = phase === 'creating'
+  const isRestoringOrCanceling = phase === 'restoring' || phase === 'canceling'
   const isCheckoutBusy =
-    paymentIsLoading || phase === 'restoring' || phase === 'canceling'
+    isStartingCheckout || paymentIsLoading || isRestoringOrCanceling
   const checkoutDisabled = isCheckoutBusy || isFetching || isRestoringSession
   const dialogRef = useRef<HTMLDialogElement>(null)
   const lifecycleRef = useRef<{ active: boolean } | null>(null)
@@ -84,12 +85,6 @@ export function Cart() {
       lifecycle.active = false
     }
   }, [])
-
-  useEffect(() => {
-    if (payment?.paymentToken) {
-      void navigate(`/${ROUTE.CHECKOUT}`, { replace: true })
-    }
-  }, [payment?.paymentToken, navigate])
 
   useEffect(() => {
     if (isCheckoutBusy) {
@@ -122,7 +117,7 @@ export function Cart() {
     dispatch(cartQuantitySet({ cartItem: { id: cartItem.id }, newQuantity }))
   }
 
-  const handleCheckout = () => {
+  const handleCheckout = async () => {
     const lifecycle = lifecycleRef.current
 
     if (checkoutDisabled || !lifecycle?.active) {
@@ -135,28 +130,36 @@ export function Cart() {
       return
     }
 
-    void dispatch(
-      startCheckout({
-        items: cartItems.map((item) => ({
-          id: item.id,
-          quantity: item.quantity,
-        })),
-        expectedTotal: totalCents / 100,
-      }),
-    ).then(
-      (result) => {
-        if (lifecycle.active && result.type === 'existing') {
-          void navigate(`/${ROUTE.CHECKOUT}`, { replace: true })
-        }
-      },
-      (error: unknown) => {
-        if (lifecycle.active) {
-          toast.error(getErrorMessage(error, i18n.t('checkout.createError')), {
-            id: 'payment-error',
-          })
-        }
-      },
-    )
+    setIsStartingCheckout(true)
+
+    try {
+      const result = await dispatch(
+        startCheckout({
+          items: cartItems.map((item) => ({
+            id: item.id,
+            quantity: item.quantity,
+          })),
+          expectedTotal: totalCents / 100,
+        }),
+      )
+
+      const canOpenCheckout =
+        result.type === 'ready' || result.type === 'existing'
+
+      if (lifecycle.active && canOpenCheckout) {
+        void navigate(`/${ROUTE.CHECKOUT}`)
+      }
+    } catch (error) {
+      if (lifecycle.active) {
+        toast.error(getErrorMessage(error, i18n.t('checkout.createError')), {
+          id: 'payment-error',
+        })
+      }
+    } finally {
+      if (lifecycle.active) {
+        setIsStartingCheckout(false)
+      }
+    }
   }
 
   const handleCartClear = () => {
@@ -301,7 +304,7 @@ export function Cart() {
             $outline
           />
           <Button
-            onClick={handleCheckout}
+            onClick={() => void handleCheckout()}
             disabled={checkoutDisabled}
             $icon={isCheckoutBusy ? <SpinnerIcon /> : <CartIcon />}
             $shadow>
@@ -310,7 +313,9 @@ export function Cart() {
         </ButtonWrapper>
         <InfoDialog
           dialogRef={dialogRef}
-          message={paymentIsLoading ? t('cart.creating') : t('cart.ready')}
+          message={
+            paymentIsLoading ? t('cart.creating') : t('cart.checkingOut')
+          }
         />
       </StyledCart>
     )

@@ -146,12 +146,12 @@ describe('checkout loader routing', () => {
     },
   )
 
-  it('redirects home when the coordinator clears an unavailable checkout', async () => {
+  it('returns to the cart when the coordinator clears an unavailable checkout', async () => {
     vi.mocked(restoreCheckout).mockImplementation(
       () => () => Promise.resolve({ type: 'cleared' }),
     )
 
-    expect(location(await load())).toBe('/')
+    expect(location(await load())).toBe('/cart')
   })
 
   it('leaves transient errors to the checkout retry UI', async () => {

@@ -11,8 +11,9 @@ const P = {
   logs: 'logs',
 } as const
 
+export const apiBaseUrl = __API_BASE_URL__
+
 export const PATH = {
-  api: '/api',
   books: {
     root: P.books,
     search: `${P.books}/search`,

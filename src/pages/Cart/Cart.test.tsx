@@ -1,6 +1,6 @@
 import { Provider } from 'react-redux'
 import { MemoryRouter, useNavigate } from 'react-router'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import {
@@ -129,16 +129,6 @@ describe('Cart', () => {
     expect(store.getState().cart.cartItems).toEqual([{ id: 1, quantity: 2 }])
   })
 
-  it('submits minimal items with the discounted total', async () => {
-    renderCart()
-    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
-
-    expect(startCheckout).toHaveBeenCalledExactlyOnceWith({
-      items: [{ id: 1, quantity: 2 }],
-      expectedTotal: 36,
-    })
-  })
-
   it('shows the cart while waiting for the session before enabling checkout', () => {
     store.dispatch(authSessionRestorationStarted())
     renderCart()
@@ -205,24 +195,27 @@ describe('Cart', () => {
     renderCart()
     await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
 
-    expect(navigate).toHaveBeenCalledWith('/checkout', { replace: true })
+    expect(navigate).toHaveBeenCalledWith('/checkout')
   })
 
-  it('navigates when the coordinator accepts a ready payment', async () => {
+  it('keeps the basket open until the shopper starts checkout', async () => {
+    const payment = {
+      paymentId: 'pi_saved',
+      paymentToken: 'secret',
+      amount: 3600,
+    }
     renderCart()
     act(() => {
-      store.dispatch(
-        checkoutReady({
-          paymentId: 'pi_saved',
-          paymentToken: 'secret',
-          amount: 3600,
-        }),
-      )
+      store.dispatch(checkoutReady(payment))
     })
 
-    await waitFor(() =>
-      expect(navigate).toHaveBeenCalledWith('/checkout', { replace: true }),
+    expect(navigate).not.toHaveBeenCalled()
+    vi.mocked(startCheckout).mockImplementation(
+      () => () => Promise.resolve({ type: 'ready', payment }),
     )
+    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
+
+    expect(navigate).toHaveBeenCalledWith('/checkout')
   })
 
   it('reports failed creation at display time', async () => {

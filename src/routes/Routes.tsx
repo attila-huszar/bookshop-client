@@ -11,7 +11,7 @@ import { Alert } from '@/components/Alert'
 import { AuthorizationMenu } from '@/components/AuthorizationMenu'
 import { Loading } from '@/components/Loading'
 import { cmsRoute } from './cmsRoutes'
-import { appLoader, cartLoader, checkoutLoader } from './loaders'
+import { appLoader, checkoutLoader } from './loaders'
 import { ProtectedRoute } from './ProtectedRoute/ProtectedRoute'
 import { PublicRoute } from './PublicRoute/PublicRoute'
 import { pageTitle, ROUTE } from './route'
@@ -66,7 +66,6 @@ const routes: RouteObject[] = [
       {
         path: ROUTE.CART,
         Component: Cart,
-        loader: cartLoader,
         handle: pageTitle('cart.title'),
       },
       {

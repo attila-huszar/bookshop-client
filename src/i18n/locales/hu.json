@@ -266,6 +266,7 @@
     "cancelRetry": "Megszakítás újrapróbálása",
     "canceling": "Fizetés megszakítása...",
     "cancelError": "A fizetés most nem szakítható meg. Kérjük, próbálja újra.",
+    "basketChanged": "A kosarad megváltozott. A fizetés folytatásához térj vissza a kosaradhoz.",
     "priceChanged": "A kosárban szereplő árak megváltoztak. Fizetés előtt kérjük, ellenőrizze őket.",
     "createError": "A rendelés létrehozása nem sikerült.",
     "inProgress": "A fizetés előkészítése még folyamatban van. Kérjük, próbálja újra.",

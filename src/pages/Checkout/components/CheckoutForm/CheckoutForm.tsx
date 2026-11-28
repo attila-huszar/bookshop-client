@@ -4,8 +4,6 @@ import { useNavigate } from 'react-router'
 import {
   LinkAuthenticationElement,
   PaymentElement,
-  useElements,
-  useStripe,
 } from '@stripe/react-stripe-js'
 import { ROUTE } from '@/routes/route'
 import { usePaymentTermsQuery } from '@/store/api/paymentsApi'
@@ -14,6 +12,7 @@ import { cancelCheckout } from '@/store/thunks/checkout'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useLanguage } from '@/hooks/useLanguage'
 import { usePaymentSubmit } from '@/hooks/usePaymentSubmit'
+import { areCartItemsEqual } from '@/helpers/cart'
 import { getApiError, getErrorMessage } from '@/helpers/errors'
 import { calculatePriceCents } from '@/helpers/pricing'
 import { defaultCurrency } from '@/constants/defaultValues'
@@ -35,10 +34,9 @@ const paymentElementOptions: StripePaymentElementOptions = {
 
 export function CheckoutForm() {
   const { t, language, formatAmount } = useLanguage()
-  const stripe = useStripe()
-  const elements = useElements()
   const { userData } = useAppSelector(userSelector)
   const payment = useAppSelector((state) => state.payment.payment)
+  const cartItems = useAppSelector((state) => state.cart.cartItems)
   const [linkEmail, setLinkEmail] = useState('')
   const [cancelError, setCancelError] = useState<
     ApiError | { message: string } | null
@@ -56,11 +54,14 @@ export function CheckoutForm() {
     refetchOnFocus: false,
     refetchOnReconnect: false,
   })
+  const order = review?.order
   const terms = hasTermsError || isTermsLoading ? null : (review?.terms ?? null)
   const termsKey = terms
     ? JSON.stringify([payment?.paymentId, terms.version, language])
     : null
   const termsAccepted = termsKey !== null && acceptedTermsKey === termsKey
+  const hasCartChanged =
+    order !== undefined && !areCartItemsEqual(order.items, cartItems)
   const receiptEmail = (userData?.email ?? linkEmail).trim()
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
@@ -75,13 +76,20 @@ export function CheckoutForm() {
     }
   }, [])
 
-  const { handleSubmit, canRetry, error, clearError, isLoading } =
-    usePaymentSubmit({
-      email: receiptEmail,
-      paymentId: payment?.paymentId ?? '',
-      terms,
-      termsAccepted,
-    })
+  const {
+    handleSubmit,
+    canRetry,
+    error,
+    clearError,
+    isLoading,
+    isStripeReady,
+  } = usePaymentSubmit({
+    email: receiptEmail,
+    paymentId: payment?.paymentId ?? '',
+    orderItems: order?.items ?? [],
+    terms,
+    termsAccepted,
+  })
 
   if (!payment) {
     return null
@@ -90,7 +98,7 @@ export function CheckoutForm() {
   const paymentId = payment.paymentId
 
   const amount = formatAmount(payment.amount / 100)
-  const currency = review?.order.currency ?? defaultCurrency
+  const currency = order?.currency ?? defaultCurrency
   const orderButtonLabel = t(
     canRetry ? 'terms.retryButton' : 'terms.orderButton',
     {
@@ -98,13 +106,13 @@ export function CheckoutForm() {
       currency,
     },
   )
-  const isPaymentDisabled =
-    isLoading || isCanceling || !stripe || !elements || !termsAccepted
+  const isPaymentBusy = isLoading || isCanceling
+  const canSubmit = isStripeReady && termsAccepted && !hasCartChanged
 
   const handleCancel = async () => {
     const lifecycle = lifecycleRef.current
 
-    if (!lifecycle?.active || isCanceling || isLoading) {
+    if (!lifecycle?.active || isPaymentBusy) {
       return
     }
 
@@ -161,14 +169,14 @@ export function CheckoutForm() {
           setCancelError(null)
         }}
       />
-      {review && (
+      {order && (
         <section
           className="checkout-review"
           lang={language}
           aria-label={t('checkout.summary')}>
           <h3>{t('checkout.summary')}</h3>
           <ul>
-            {review.order.items.map((item) => (
+            {order.items.map((item) => (
               <li key={item.id}>
                 <span>
                   {item.title}
@@ -200,7 +208,7 @@ export function CheckoutForm() {
               type="checkbox"
               required
               checked={termsAccepted}
-              disabled={isLoading || isCanceling}
+              disabled={isPaymentBusy}
               onChange={(event) => {
                 setAcceptedTermsKey(event.target.checked ? termsKey : null)
                 clearError()
@@ -249,7 +257,7 @@ export function CheckoutForm() {
       </div>
       <CheckoutButton
         type="submit"
-        disabled={isPaymentDisabled}
+        disabled={isPaymentBusy || !canSubmit}
         aria-busy={isLoading}
         lang={language}
         id="submit">
@@ -262,10 +270,19 @@ export function CheckoutForm() {
           orderButtonLabel
         )}
       </CheckoutButton>
+      {hasCartChanged && <p role="status">{t('checkout.basketChanged')}</p>}
+      <CheckoutButton
+        type="button"
+        onClick={() => void navigate(`/${ROUTE.CART}`)}
+        disabled={isPaymentBusy}
+        $color="neutral"
+        $inverted>
+        {t('common.actions.backToCart')}
+      </CheckoutButton>
       <CheckoutButton
         type="button"
         onClick={() => void handleCancel()}
-        disabled={isLoading || isCanceling}
+        disabled={isPaymentBusy}
         $color="neutral"
         $inverted>
         <span>

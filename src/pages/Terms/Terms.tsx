@@ -1,9 +1,8 @@
 import { useParams } from 'react-router'
-import { PATH } from '@/api/path'
+import { apiBaseUrl, PATH } from '@/api/path'
 import { useTermsDocumentQuery } from '@/store/api/termsApi'
 import { Button } from '@/components/Button'
 import { useLanguage } from '@/hooks/useLanguage'
-import { serverUrl } from '@/constants/envConfig'
 import { timeZone } from '@/constants/time'
 import { Article, DownloadButton, PublishedDate } from './Terms.style'
 
@@ -16,6 +15,10 @@ function Terms() {
     isError,
     refetch,
   } = useTermsDocumentQuery(version)
+
+  const downloadUrl = document
+    ? `${apiBaseUrl}/${PATH.terms.byVersion(document.version)}?${new URLSearchParams({ download: 'true', language })}`
+    : undefined
 
   return (
     <Article lang={language}>
@@ -40,9 +43,7 @@ function Terms() {
             })}
           </PublishedDate>
           <pre>{document.content[language]}</pre>
-          <DownloadButton
-            as="a"
-            href={`${serverUrl.replace(/\/$/, '')}/${PATH.terms.byVersion(document.version)}?download=true&language=${language}`}>
+          <DownloadButton as="a" href={downloadUrl}>
             {t('terms.download')}
           </DownloadButton>
         </>

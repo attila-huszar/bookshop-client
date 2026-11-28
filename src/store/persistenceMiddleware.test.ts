@@ -31,7 +31,7 @@ function readyCheckout(store: ReturnType<typeof createAppStore>) {
 }
 
 describe('cart persistence', () => {
-  it('persists only intent and clears checkout when the basket changes', () => {
+  it('persists basket edits and keeps the active checkout for reconciliation', () => {
     const store = createAppStore()
     const book = { id: 1, title: 'Book', price: 10 }
     store.dispatch(cartAdd(book))
@@ -44,8 +44,8 @@ describe('cart persistence', () => {
     store.dispatch(cartQuantityAdd({ id: 1 }))
 
     expect(localStorageAdapter.get(cartKey)).toEqual([{ id: 1, quantity: 2 }])
-    expect(store.getState().payment.phase).toBe('idle')
-    expect(localStorageAdapter.get(paymentIdKey)).toBeNull()
+    expect(store.getState().payment.phase).toBe('ready')
+    expect(localStorageAdapter.get(paymentIdKey)).toBe('pi_saved')
 
     store.dispatch(cartClear())
     expect(localStorageAdapter.get(cartKey)).toBeNull()

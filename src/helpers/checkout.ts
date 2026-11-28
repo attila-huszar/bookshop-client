@@ -18,6 +18,11 @@ const successStatuses = [
   'succeeded',
 ] as const satisfies readonly PaymentIntentStatus[]
 
+const processingOrSuccessfulStatuses = [
+  'processing',
+  ...successStatuses,
+] as const satisfies readonly PaymentIntentStatus[]
+
 export const paymentStatusEmoji = {
   // PaymentIntent statuses returned by Stripe.
   requires_payment_method: '💳',
@@ -46,6 +51,13 @@ export const isSuccessPaymentIntentStatus = (
   status: unknown,
 ): status is (typeof successStatuses)[number] =>
   successStatuses.some((successStatus) => successStatus === status)
+
+export const isPaymentProcessingOrSuccessful = (
+  status: unknown,
+): status is (typeof processingOrSuccessfulStatuses)[number] =>
+  processingOrSuccessfulStatuses.some(
+    (paymentStatus) => paymentStatus === status,
+  )
 
 export const formatPaymentStatus = (
   status: PaymentIntentStatus | undefined,

@@ -5,7 +5,7 @@ import { bootstrapSession } from '@/store/thunks/auth'
 import { recoverCheckout, restoreCheckout } from '@/store/thunks/checkout'
 import {
   checkoutQueryParams,
-  isSuccessPaymentIntentStatus,
+  isPaymentProcessingOrSuccessful,
 } from '@/helpers/checkout'
 
 export const checkoutLoader = async ({
@@ -49,16 +49,13 @@ export const checkoutLoader = async ({
     signal.throwIfAborted()
 
     if (result.type === 'cleared') {
-      return replace(ROUTE.HOME)
+      return replace(`/${ROUTE.CART}`)
     }
 
-    if (
-      result.type === 'ready' &&
-      !isStripeReturn &&
-      (isSuccessPaymentIntentStatus(result.status) ||
-        result.status === 'processing')
-    ) {
-      params.set(checkoutQueryParams.redirectStatus, result.status)
+    const status = result.type === 'ready' ? result.status : undefined
+
+    if (!isStripeReturn && isPaymentProcessingOrSuccessful(status)) {
+      params.set(checkoutQueryParams.redirectStatus, status)
 
       return replace(`/${ROUTE.CHECKOUT}${url.search}`)
     }

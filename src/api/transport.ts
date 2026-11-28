@@ -1,13 +1,13 @@
 import ky from 'ky'
 import { httpPolicy } from '@/constants/time'
-import { PATH } from './path'
+import { apiBaseUrl } from './path'
 
 /** Log uploads use this transport without the application's error logging hook. */
 export const transport = ky.create({
-  prefix: import.meta.env.PROD ? import.meta.env.VITE_SERVER_URL : PATH.api,
-  headers: {
-    'ngrok-skip-browser-warning': 'true',
-  },
+  prefix: apiBaseUrl,
+  headers: __SKIP_NGROK_BROWSER_WARNING__
+    ? { 'ngrok-skip-browser-warning': 'true' }
+    : undefined,
   timeout: httpPolicy.requestTimeoutMs,
   retry: {
     limit: httpPolicy.retryLimit,

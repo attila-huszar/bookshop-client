@@ -57,8 +57,8 @@ describe('BasketButton', () => {
   })
 
   it.each(['stored', 'ready'] as const)(
-    'shows Checkout for a %s payment session',
-    (phase) => {
+    'opens the cart with a %s payment session',
+    async (phase) => {
       store.dispatch(recoverCheckout('pi_test'))
 
       if (phase === 'ready') {
@@ -73,9 +73,9 @@ describe('BasketButton', () => {
 
       renderBasket()
 
-      expect(
-        screen.getByRole('button', { name: 'Checkout' }),
-      ).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Cart' }))
+
+      expect(screen.getByText('Cart page')).toBeInTheDocument()
     },
   )
 })

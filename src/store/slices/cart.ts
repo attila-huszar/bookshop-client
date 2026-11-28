@@ -22,6 +22,17 @@ const cartSlice = createSlice({
     cartClear: (state) => {
       state.cartItems = []
     },
+    cartItemsPurchased: (state, action: PayloadAction<CartItem[]>) => {
+      const purchases = new Map(
+        action.payload.map(({ id, quantity }) => [id, quantity]),
+      )
+
+      state.cartItems = state.cartItems.flatMap(({ id, quantity }) => {
+        const remaining = quantity - (purchases.get(id) ?? 0)
+
+        return remaining > 0 ? [{ id, quantity: remaining }] : []
+      })
+    },
     cartRemove: (state, action: PayloadAction<CartItemId>) => {
       state.cartItems = state.cartItems.filter(
         (item) => item.id !== action.payload.id,
@@ -67,4 +78,5 @@ export const {
   cartQuantityRemove,
   cartQuantitySet,
   cartClear,
+  cartItemsPurchased,
 } = cartSlice.actions

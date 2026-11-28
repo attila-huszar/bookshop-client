@@ -41,7 +41,7 @@ cp .env.template .env
 Configure the client `.env`:
 
 - `VITE_BASE_URL`: frontend origin, normally `http://localhost:5173`.
-- `VITE_SERVER_URL`: backend API, normally `http://localhost:5000/api`.
+- `VITE_SERVER_URL`: backend origin, normally `http://localhost:5000`.
 - `VITE_STRIPE_PUBLIC_KEY`: Stripe publishable test key from the same account as the backend.
 - `VITE_GOOGLE_MAPS_KEY`: optional address autocomplete; leave blank to skip it.
 - `VITE_GOOGLE_CLIENT_ID`: optional Google sign-in on Login and Registration; use the same OAuth client ID as the backend's `GOOGLE_CLIENT_ID`.

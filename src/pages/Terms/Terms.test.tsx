@@ -47,9 +47,7 @@ describe('Published terms page', () => {
     ).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
       'href',
-      expect.stringContaining(
-        `/terms/${document.version}?download=true&language=en`,
-      ),
+      `/api/terms/${document.version}?download=true&language=en`,
     )
 
     await act(async () => {
@@ -70,9 +68,7 @@ describe('Published terms page', () => {
     expect(screen.queryByText('Original English terms')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Letöltés' })).toHaveAttribute(
       'href',
-      expect.stringContaining(
-        `/terms/${document.version}?download=true&language=hu`,
-      ),
+      `/api/terms/${document.version}?download=true&language=hu`,
     )
   })
 

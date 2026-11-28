@@ -13,7 +13,6 @@ import { BasketButton } from '@/components/Header/components/BasketButton/Basket
 import { localStorageAdapter } from '@/helpers/browserStorage'
 import { cartKey } from '@/constants/keys'
 import { appLoader } from './appLoader'
-import { cartLoader } from './cartLoader'
 
 vi.mock('@/store/store', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/store/store')>()
@@ -52,7 +51,7 @@ function renderRoute(path = '/', page = <BasketButton />) {
         shouldRevalidate: () => false,
         hydrateFallbackElement: <></>,
         children: [
-          { path: '/cart', loader: cartLoader, element: page },
+          { path: '/cart', element: page },
           { path: '*', element: page },
         ],
       },
@@ -88,7 +87,7 @@ describe('startup cart restoration', () => {
     renderRoute('/checkout')
 
     expect(
-      await screen.findByRole('button', { name: 'Checkout' }),
+      await screen.findByRole('button', { name: 'Cart' }),
     ).toBeInTheDocument()
     expect(screen.getByText('2')).toBeInTheDocument()
     expect(store.dispatch(recoverCheckout(null))).toBe('pi_saved')

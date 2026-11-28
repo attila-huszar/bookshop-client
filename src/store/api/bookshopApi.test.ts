@@ -23,7 +23,6 @@ import * as privateApi from '@/api/authRequest'
 import * as publicApi from '@/api/baseRequest'
 import { log } from '@/api/logs'
 import { PATH } from '@/api/path'
-import { cartLoader } from '@/routes/loaders/cartLoader'
 import { recoverCheckout } from '@/store/thunks/checkout'
 import { CheckoutForm } from '@/pages/Checkout/components/CheckoutForm/CheckoutForm'
 import { getErrorMessage } from '@/helpers/errors'
@@ -234,20 +233,28 @@ it('returns to Cart when cancellation clears the payment and unmounts the form',
       },
       {
         path: '/cart',
-        loader: cartLoader,
         element: createElement('p', null, 'Cart page'),
       },
     ],
     { initialEntries: ['/checkout'] },
   )
-  render(createElement(RouterProvider, { router }), { wrapper: StoreProvider })
+  render(createElement(RouterProvider, { router }), {
+    wrapper: StoreProvider,
+    reactStrictMode: true,
+  })
 
   await userEvent.click(
     await screen.findByRole('button', { name: 'Cancel Checkout' }),
   )
 
   expect(await screen.findByText('Cart page')).toBeInTheDocument()
+  expect(router.state.historyAction).toBe('REPLACE')
   expect(store.getState().payment.payment).toBeNull()
+  expect(
+    fetchMock.mock.calls.filter(
+      ([request]) => requestOf(request).method === 'DELETE',
+    ),
+  ).toHaveLength(1)
   router.dispose()
 })
 
@@ -1143,7 +1150,9 @@ describe('Ky adapter', () => {
       rating_gte: '3.5',
     })
     expect(request.headers.has('authorization')).toBe(false)
-    expect(request.headers.get('ngrok-skip-browser-warning')).toBe('true')
+    expect(request.headers.get('ngrok-skip-browser-warning')).toBe(
+      __SKIP_NGROK_BROWSER_WARNING__ ? 'true' : null,
+    )
     expect(refresh).not.toHaveBeenCalled()
   })
 
