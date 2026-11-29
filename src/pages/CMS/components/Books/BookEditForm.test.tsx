@@ -93,6 +93,37 @@ describe('BookEditForm', () => {
     )
   }
 
+  it('previews the current cover from the keyboard without submitting the form', async () => {
+    renderExistingBook()
+    const user = userEvent.setup()
+    const imageUrl = screen.getByPlaceholderText('Image URL')
+    const trigger = screen.getByRole('button', { name: 'Book cover preview' })
+    const replacementUrl = 'https://example.com/replacement.jpg'
+
+    await user.clear(imageUrl)
+    expect(trigger).toBeDisabled()
+    await user.paste(replacementUrl)
+    expect(trigger).toBeEnabled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.tab()
+    await user.tab()
+    expect(trigger).toHaveFocus()
+    await user.keyboard('{Enter}')
+
+    expect(
+      screen.getByRole('dialog', { name: 'Book cover preview' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('img', { name: 'Book cover preview' }),
+    ).toHaveAttribute('src', replacementUrl)
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+    expect(updateBook).not.toHaveBeenCalled()
+  })
+
   it('preserves the existing image URL after a failed upload', async () => {
     vi.mocked(uploadProductImage).mockRejectedValueOnce(
       new Error('Upload failed'),

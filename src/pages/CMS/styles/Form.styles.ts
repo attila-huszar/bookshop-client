@@ -1,4 +1,5 @@
 import { styled } from 'styled-components'
+import { dropdownSurfaceStyles } from '@/styles/dropdown.styles'
 
 export const StyledEditDialog = styled.dialog`
   position: fixed;
@@ -181,14 +182,16 @@ export const BookGenreRow = styled(DefaultRow)`
 export const BookSettingsRow = styled(DefaultRow)`
   > div:first-child {
     flex-grow: 1;
+    min-width: 0;
   }
 
   > div:nth-child(2) {
-    justify-items: center;
+    display: flex;
+    align-self: flex-start;
+    gap: 0.25rem;
+    margin-block-start: 1.75rem;
 
-    button {
-      transform: translateY(1.75rem);
-
+    > button {
       &:hover:not(:disabled):not(:active) {
         background-color: var(--color-surface-container-highest);
       }
@@ -201,6 +204,46 @@ export const BookSettingsRow = styled(DefaultRow)`
 
     input {
       transform: translateY(0.75rem) scale(1.5);
+    }
+  }
+`
+
+export const StyledBookCoverPreview = styled.dialog`
+  ${dropdownSurfaceStyles}
+  position: fixed;
+  inset: 0;
+  inline-size: max-content;
+  block-size: fit-content;
+  margin: auto;
+  padding: 0.5rem;
+
+  &[popover]:popover-open {
+    display: block;
+  }
+
+  > button {
+    margin-inline-start: auto;
+    margin-block-end: 0.25rem;
+  }
+
+  > img {
+    display: block;
+    max-inline-size: min(14rem, calc(100vi - 3rem));
+    max-block-size: min(20rem, 55dvb);
+    object-fit: contain;
+  }
+
+  @supports (position-area: block-end span-inline-end) and
+    (position-try-fallbacks: flip-block, span-all) {
+    &[popover] {
+      inset: auto;
+      margin: 0.375rem;
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-block,
+        flip-inline,
+        flip-block flip-inline,
+        span-all;
     }
   }
 `

@@ -8,7 +8,6 @@ import { Alert } from '@/components/Alert'
 import { toast } from '@/components/AppToaster'
 import { Button, IconButton } from '@/components/Button'
 import { FormikField } from '@/components/FormikField'
-import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
 import { getErrorMessage } from '@/helpers/errors'
 import { formatDate } from '@/helpers/formatDate'
 import { calculatePriceCents } from '@/helpers/pricing'
@@ -27,6 +26,7 @@ import {
   MetadataBlock,
   Row,
 } from '../../styles'
+import { BookCoverPreview } from './BookCoverPreview'
 
 type NumericBookField = 'publishYear' | 'rating' | 'price' | 'discount'
 type BookFormValues = Omit<
@@ -69,8 +69,6 @@ export const BookEditForm: FC<Props> = ({
     isLoading: authorsLoading,
     error: authorsError,
   } = useCmsAuthorsQuery()
-  const [showBookCover, setShowBookCover] = useState<boolean>(false)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const productImageInputRef = useRef<HTMLInputElement>(null)
   const [isUploading, setIsUploading] = useState(false)
   const uploadInFlight = useRef(false)
@@ -100,20 +98,6 @@ export const BookEditForm: FC<Props> = ({
         newRelease: editedItem.newRelease,
       }
     : initialBookValues
-
-  const handleMouseMove = (
-    e: React.MouseEvent<HTMLInputElement, MouseEvent>,
-  ) => {
-    const target = e.target as HTMLInputElement
-    const rect = target.getBoundingClientRect()
-
-    setMousePos({
-      x: e.clientX - rect.left,
-      y: rect.height,
-    })
-  }
-
-  const debouncedMouseMove = useDebouncedCallback(handleMouseMove, 10)
 
   const handleProductImageClick = () => {
     productImageInputRef.current?.click()
@@ -355,33 +339,13 @@ export const BookEditForm: FC<Props> = ({
               </div>
             </Row>
             <BookSettingsRow>
-              <div style={{ position: 'relative' }}>
+              <div>
                 <FormikField
                   label={t('common.fields.imageUrl')}
                   name="imgUrl"
                   placeholder={t('common.fields.imageUrl')}
                   type="text"
-                  onMouseEnter={() => setShowBookCover(true)}
-                  onMouseMove={debouncedMouseMove}
-                  onMouseLeave={() => setShowBookCover(false)}
                 />
-                {showBookCover && values.imgUrl && (
-                  <img
-                    src={values.imgUrl}
-                    style={{
-                      display: 'block',
-                      position: 'absolute',
-                      top: mousePos.y - 160,
-                      left: mousePos.x + 8,
-                      maxHeight: '10rem',
-                      boxShadow: 'var(--shadow)',
-                      borderRadius: 6,
-                      zIndex: 1000,
-                      pointerEvents: 'none',
-                    }}
-                    alt={t('cms.bookCover')}
-                  />
-                )}
               </div>
               <div>
                 <IconButton
@@ -392,6 +356,7 @@ export const BookEditForm: FC<Props> = ({
                   loading={isUploading}
                   $size="lg"
                 />
+                <BookCoverPreview imageUrl={values.imgUrl} />
                 <input
                   type="file"
                   name="productImageInput"
