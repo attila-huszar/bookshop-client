@@ -1,6 +1,6 @@
-import type { ComponentPropsWithoutRef } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 
-export type AvatarTypes = ComponentPropsWithoutRef<'button'> & {
+export type AvatarTypes = ComponentPropsWithRef<'button'> & {
   imgUrl?: string
   $size?: number
   $hoverControls?: boolean

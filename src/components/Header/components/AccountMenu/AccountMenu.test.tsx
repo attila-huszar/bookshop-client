@@ -68,6 +68,22 @@ describe('AccountMenu component', () => {
     expect(screen.getByText('Logout')).toBeInTheDocument()
   })
 
+  it('closes the desktop dropdown on Escape and returns focus to the avatar', async () => {
+    vi.stubGlobal('innerWidth', 1280)
+    render(<AccountMenu />, { wrapper: Providers })
+    const user = userEvent.setup()
+    const avatar = screen.getByRole('button', { name: 'July' })
+
+    await user.tab()
+    await user.keyboard('{Enter}')
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'July' })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    expect(avatar).toHaveAttribute('aria-expanded', 'false')
+    expect(avatar).toHaveFocus()
+  })
+
   it.each([390, 1280])(
     'switches language and flag from the account menu at %ipx and remembers the choice',
     async (width) => {

@@ -43,6 +43,7 @@ export function AccountMenu() {
   const { accessToken, userData } = useAppSelector(userSelector)
   const menuId = useId()
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const closeMenu = () => setMenuOpen(false)
 
@@ -170,8 +171,17 @@ export function AccountMenu() {
   )
 
   return (
-    <StyledAccountMenu ref={menuRef}>
+    <StyledAccountMenu
+      ref={menuRef}
+      onKeyDown={(event) => {
+        if (!isMobile && menuOpen && event.key === 'Escape') {
+          event.preventDefault()
+          closeMenu()
+          triggerRef.current?.focus()
+        }
+      }}>
       <Avatar
+        ref={triggerRef}
         aria-controls={menuId}
         aria-expanded={menuOpen}
         aria-haspopup={isMobile ? 'dialog' : undefined}
