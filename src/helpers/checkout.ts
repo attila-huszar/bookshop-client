@@ -59,16 +59,15 @@ export const isPaymentProcessingOrSuccessful = (
     (paymentStatus) => paymentStatus === status,
   )
 
+export const getPaymentStatusLabel = (
+  status: PaymentIntentStatus | undefined,
+): string =>
+  status ? i18n.t(`payment.labels.${status}`) : i18n.t('common.unknown')
+
 export const formatPaymentStatus = (
   status: PaymentIntentStatus | undefined,
-): string => {
-  const emoji = paymentStatusEmoji[status ?? 'unknown']
-  const formattedStatus = status
-    ? i18n.t(`payment.labels.${status}`)
-    : i18n.t('common.unknown')
-
-  return `${emoji} ${formattedStatus}`
-}
+): string =>
+  `${paymentStatusEmoji[status ?? 'unknown']} ${getPaymentStatusLabel(status)}`
 
 /** Whether a Stripe service error permits another checkout confirmation attempt. */
 export const isRetryableStripeError = (errorType: StripeErrorType): boolean =>

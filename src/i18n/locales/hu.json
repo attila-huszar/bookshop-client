@@ -358,6 +358,11 @@
     "ordersError": "A rendelések betöltése nem sikerült.",
     "ordersEmpty": "Nem találhatók rendelések.",
     "ordersRemovedEmpty": "Nem találhatók eltávolított rendelések.",
+    "sort": {
+      "announcement": "Rendezve: {{column}}, {{direction}} sorrendben.",
+      "ascending": "növekvő",
+      "descending": "csökkenő"
+    },
     "saved": "Sikeres mentés: {{entity}}.",
     "edit": "{{entity}} szerkesztése",
     "editRecord": "{{entity}} szerkesztése (#{{id}})",

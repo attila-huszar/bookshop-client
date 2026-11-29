@@ -7,20 +7,34 @@ import { IconButton } from '@/components/Button'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
 import { useCmsPagination } from '@/hooks/useCmsPagination'
-import { formatPaymentStatus } from '@/helpers/checkout'
+import { useTableSort } from '@/hooks/useTableSort'
+import { formatPaymentStatus, getPaymentStatusLabel } from '@/helpers/checkout'
 import { formatDate, getPaidAtStatus } from '@/helpers/formatDate'
-import { type CMSOutletContext, CmsTab } from '@/types'
+import { type CmsOrder, type CMSOutletContext, CmsTab } from '@/types'
 import { EditIcon, EnvelopeIcon } from '@/assets/svg'
 import { LoadingContainer, TableActions } from '../../styles/CMS.style'
 import { OrderEmails } from './OrderEmails'
-import { OrdersTable } from './Orders.style'
+import { OrderSortStatus, OrdersTable } from './Orders.style'
+
+const sortColumnLabels = {
+  paymentStatus: 'common.fields.paymentStatus',
+  total: 'common.fields.total',
+  createdAt: 'common.fields.createdAt',
+} as const
+
+type SortColumn = keyof typeof sortColumnLabels
+
+function compareCreatedAt(a: CmsOrder, b: CmsOrder) {
+  return Date.parse(a.createdAt) - Date.parse(b.createdAt)
+}
 
 export const Orders = () => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const captionId = useId()
   const resultsRef = useRef<HTMLDivElement>(null)
 
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null)
+  const [sortAnnouncement, setSortAnnouncement] = useState('')
   const {
     data: allOrders = [],
     isLoading: ordersLoading,
@@ -37,9 +51,29 @@ export const Orders = () => {
     setIsEditing,
     setEditedItem,
   } = useOutletContext<CMSOutletContext>()
-  const orders = allOrders.filter(
-    (order) => Boolean(order.deletedAt) === showDeletedOrders,
-  )
+  const collator = new Intl.Collator(i18n.resolvedLanguage, {
+    numeric: true,
+    sensitivity: 'base',
+  })
+  const {
+    sort,
+    sortBy,
+    sortedRows: orders,
+  } = useTableSort<CmsOrder, SortColumn>({
+    rows: allOrders,
+    initialSort: { column: 'createdAt', direction: 'descending' },
+    filterRow: (order) => Boolean(order.deletedAt) === showDeletedOrders,
+    compareByColumn: {
+      createdAt: compareCreatedAt,
+      total: (a, b) => a.total - b.total,
+      paymentStatus: (a, b) =>
+        collator.compare(
+          getPaymentStatusLabel(a.paymentStatus),
+          getPaymentStatusLabel(b.paymentStatus),
+        ),
+    },
+    compareTies: (a, b) => compareCreatedAt(b, a) || b.id - a.id,
+  })
   const { currentPage, itemsPerPage, pageStart, onPageChange } =
     useCmsPagination(CmsTab.Orders, orders.length)
 
@@ -66,18 +100,43 @@ export const Orders = () => {
     )
   }
 
-  const sortedOrders = [...orders].sort(
-    (a, b) =>
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() ||
-      b.id - a.id,
-  )
-  const visibleOrders = sortedOrders.slice(pageStart, pageStart + itemsPerPage)
+  const visibleOrders = orders.slice(pageStart, pageStart + itemsPerPage)
   const allSelected = visibleOrders.every((order) =>
     selectedItems.orders.includes(order.id),
   )
 
+  const changePage = (page: number) => {
+    setExpandedOrderId(null)
+    onPageChange(page)
+  }
+
+  const changeSort = (column: SortColumn) => {
+    const direction = sortBy(column)
+
+    changePage(1)
+    setSortAnnouncement(
+      t('cms.sort.announcement', {
+        column: t(sortColumnLabels[column]),
+        direction: t(`cms.sort.${direction}`),
+      }),
+    )
+  }
+
+  const sortHeader = (column: SortColumn) => (
+    <th
+      scope="col"
+      className="sortable"
+      aria-sort={sort.column === column ? sort.direction : undefined}>
+      <button type="button" onClick={() => changeSort(column)}>
+        {t(sortColumnLabels[column])}
+        <span aria-hidden="true" />
+      </button>
+    </th>
+  )
+
   return (
     <>
+      <OrderSortStatus role="status">{sortAnnouncement}</OrderSortStatus>
       <OrdersTable ref={resultsRef} aria-labelledby={captionId}>
         <table>
           <caption id={captionId}>
@@ -105,11 +164,11 @@ export const Orders = () => {
               </th>
               <th scope="col">{t('common.fields.id')}</th>
               <th scope="col">{t('common.fields.paymentId')}</th>
-              <th scope="col">{t('common.fields.status')}</th>
+              {sortHeader('paymentStatus')}
               <th scope="col">{t('common.fields.name')}</th>
               <th scope="col">{t('common.fields.email')}</th>
-              <th scope="col">{t('common.fields.total')}</th>
-              <th scope="col">{t('common.fields.createdAt')}</th>
+              {sortHeader('total')}
+              {sortHeader('createdAt')}
               <th scope="col">{t('common.fields.paidAt')}</th>
               <th scope="col" className="actions">
                 {t('common.fields.actions')}
@@ -251,10 +310,7 @@ export const Orders = () => {
         currentPage={currentPage}
         itemsPerPage={itemsPerPage}
         resultsRef={resultsRef}
-        onPageChange={(page) => {
-          setExpandedOrderId(null)
-          onPageChange(page)
-        }}
+        onPageChange={changePage}
       />
     </>
   )

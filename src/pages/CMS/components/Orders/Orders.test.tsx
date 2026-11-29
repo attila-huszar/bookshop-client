@@ -7,8 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as privateApi from '@/api/authRequest'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import { ordersApi } from '@/store/api/ordersApi'
+import { setCmsCurrentPage } from '@/store/slices/cms'
 import { createAppStore } from '@/store/store'
-import type { CmsOrder, CMSOutletContext, EmailOutboxEntry } from '@/types'
+import {
+  type CmsOrder,
+  type CMSOutletContext,
+  CmsTab,
+  type EmailOutboxEntry,
+} from '@/types'
 import { Orders } from './Orders'
 
 const order: CmsOrder = {
@@ -45,6 +51,7 @@ const email: EmailOutboxEntry = {
 }
 let store: ReturnType<typeof createAppStore>
 let emailStatus: EmailOutboxEntry['status']
+let cmsOrders: CmsOrder[]
 const context: CMSOutletContext = {
   showDeletedOrders: false,
   showDeletedUsers: false,
@@ -58,33 +65,39 @@ const context: CMSOutletContext = {
 beforeEach(async () => {
   store = createAppStore()
   emailStatus = 'sent'
+  cmsOrders = [
+    order,
+    {
+      ...order,
+      id: 2,
+      paymentId: 'pi_test_extra',
+      firstName: 'Reader Two',
+      total: 2,
+    },
+    {
+      ...order,
+      id: 3,
+      paymentId: null,
+      paidAt: null,
+      paymentStatus: 'processing',
+      createdAt: '2026-10-08T11:00:00Z',
+      total: 20,
+    },
+    {
+      ...order,
+      id: 4,
+      paymentId: 'pi_deleted',
+      deletedAt: '2026-10-08T12:00:00Z',
+    },
+  ]
   await store.dispatch(
-    ordersApi.util.upsertQueryData('cmsOrders', undefined, [
-      order,
-      { ...order, id: 2, paymentId: 'pi_test_extra', firstName: 'Reader Two' },
-      {
-        ...order,
-        id: 3,
-        paymentId: null,
-        paidAt: null,
-        paymentStatus: 'processing',
-      },
-      {
-        ...order,
-        id: 4,
-        paymentId: 'pi_deleted',
-        deletedAt: '2026-10-08T12:00:00Z',
-      },
-    ]),
+    ordersApi.util.upsertQueryData('cmsOrders', undefined, cmsOrders),
   )
-  const cachedOrders = ordersApi.endpoints.cmsOrders.select()(
-    store.getState(),
-  ).data
   vi.spyOn(privateApi, 'authRequest').mockImplementation((url, options) => {
     if (url === 'cms/orders') {
       return ky.get('https://bookshop.test/mock', {
         retry: 0,
-        fetch: () => Promise.resolve(Response.json(cachedOrders)),
+        fetch: () => Promise.resolve(Response.json(cmsOrders)),
       })
     }
 
@@ -133,6 +146,79 @@ const renderOrders = (showDeletedOrders = false) =>
       </MemoryRouter>
     </Provider>,
   )
+
+const visibleOrderIds = () =>
+  screen
+    .getAllByRole('checkbox', { name: /^Select order #/ })
+    .map((checkbox) =>
+      Number(checkbox.getAttribute('aria-label')?.split('#')[1]),
+    )
+
+describe('CMS order sorting', () => {
+  it('sorts from the headers and announces the active order', async () => {
+    const user = userEvent.setup()
+    renderOrders()
+
+    const createdAt = screen.getByRole('columnheader', { name: 'Created At' })
+    const total = screen.getByRole('columnheader', { name: 'Total' })
+    const paymentStatus = screen.getByRole('columnheader', {
+      name: 'Payment Status',
+    })
+    const totalButton = within(total).getByRole('button', { name: 'Total' })
+
+    expect(visibleOrderIds()).toEqual([3, 2, 1])
+    expect(createdAt).toHaveAttribute('aria-sort', 'descending')
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+
+    totalButton.focus()
+    await user.keyboard('{Enter}')
+    expect(visibleOrderIds()).toEqual([2, 1, 3])
+    expect(total).toHaveAttribute('aria-sort', 'ascending')
+    expect(createdAt).not.toHaveAttribute('aria-sort')
+    expect(totalButton).toHaveFocus()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Sorted by Total, ascending.',
+    )
+
+    await user.keyboard(' ')
+    expect(visibleOrderIds()).toEqual([3, 1, 2])
+    expect(total).toHaveAttribute('aria-sort', 'descending')
+
+    await user.click(within(paymentStatus).getByRole('button'))
+    expect(visibleOrderIds()).toEqual([3, 2, 1])
+    expect(paymentStatus).toHaveAttribute('aria-sort', 'ascending')
+    expect(total).not.toHaveAttribute('aria-sort')
+
+    await user.click(within(createdAt).getByRole('button'))
+    expect(visibleOrderIds()).toEqual([2, 1, 3])
+    expect(createdAt).toHaveAttribute('aria-sort', 'ascending')
+  })
+
+  it('sorts across pages and returns to page one without reordering cached orders', async () => {
+    const user = userEvent.setup()
+    cmsOrders = Array.from({ length: 12 }, (_, index) => ({
+      ...order,
+      id: index + 1,
+      total: index + 1,
+    }))
+    await store.dispatch(
+      ordersApi.util.upsertQueryData('cmsOrders', undefined, cmsOrders),
+    )
+    store.dispatch(setCmsCurrentPage({ tab: CmsTab.Orders, page: 2 }))
+    renderOrders()
+
+    expect(visibleOrderIds()).toEqual([2, 1])
+    await user.click(screen.getByRole('button', { name: 'Total' }))
+    expect(visibleOrderIds()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect(store.getState().cms.currentPages[CmsTab.Orders]).toBe(1)
+
+    await user.click(screen.getByRole('button', { name: 'Total' }))
+    expect(visibleOrderIds()).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4, 3])
+    expect(
+      ordersApi.endpoints.cmsOrders.select()(store.getState()).data,
+    ).toEqual(cmsOrders)
+  })
+})
 
 describe('CMS order email history', () => {
   it.each([false, true])(
