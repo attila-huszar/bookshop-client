@@ -1,10 +1,11 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
-import { resetCheckout } from '@/store/thunks/checkout'
 import { localStorageAdapter } from '@/helpers/browserStorage'
+import { resetClientIdempotencyKey } from '@/helpers/idempotency'
 import { cartKey } from '@/constants/keys'
 import {
   cartAdd,
   cartClear,
+  cartItemsPurchased,
   cartQuantityAdd,
   cartQuantityRemove,
   cartQuantitySet,
@@ -26,6 +27,7 @@ startListening({
     cartQuantityRemove,
     cartQuantitySet,
     cartClear,
+    cartItemsPurchased,
   ),
   effect: (_action, api) => {
     const cartItems = api.getState().cart.cartItems
@@ -34,7 +36,7 @@ startListening({
       return
     }
 
-    api.dispatch(resetCheckout())
+    resetClientIdempotencyKey()
 
     if (cartItems.length) {
       localStorageAdapter.set(cartKey, cartItems)

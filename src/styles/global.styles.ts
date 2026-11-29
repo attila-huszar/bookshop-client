@@ -1,5 +1,6 @@
 import { createGlobalStyle } from 'styled-components'
 import { media } from './media.breakpoints'
+import { storefrontTheme } from './storefrontTheme'
 
 export const GlobalStyle = createGlobalStyle`
   * {
@@ -16,7 +17,7 @@ export const GlobalStyle = createGlobalStyle`
   :root {
     --max-width: 90rem;
     --color-page-frame: #5a6547;
-    --color-surface-container-lowest: #ffffff;
+    --color-surface-container-lowest: ${storefrontTheme.surfaceLowest};
     --color-surface: #fdf9f0;
     --color-surface-bright: #fdf9f0;
     --color-surface-container-low: #f7f3ea;
@@ -25,14 +26,14 @@ export const GlobalStyle = createGlobalStyle`
     --color-surface-container-highest: #ddd9ce;
     --color-surface-dim: #dddad1;
 
-    --color-on-surface: #211a14;
-    --color-on-surface-variant: #544b42;
-    --color-outline: #857b70;
-    --color-outline-variant: #d5cdbe;
+    --color-on-surface: ${storefrontTheme.onSurface};
+    --color-on-surface-variant: ${storefrontTheme.onSurfaceVariant};
+    --color-outline: ${storefrontTheme.outline};
+    --color-outline-variant: ${storefrontTheme.outlineVariant};
 
-    --color-primary: #8c4a27;
+    --color-primary: ${storefrontTheme.primary};
     --color-on-primary: #ffffff;
-    --color-primary-container: #ffdcc1;
+    --color-primary-container: ${storefrontTheme.primaryContainer};
     --color-on-primary-container: #351000;
     --color-primary-hover: color-mix(in srgb, var(--color-primary), black 12%);
 
@@ -47,7 +48,7 @@ export const GlobalStyle = createGlobalStyle`
     --color-tertiary-container: #d2e9d3;
     --color-on-tertiary-container: #0c2012;
 
-    --color-error: #a31616;
+    --color-error: ${storefrontTheme.error};
     --color-on-error: #ffffff;
     --color-error-container: #ffdad2;
     --color-on-error-container: #410002;
@@ -61,8 +62,8 @@ export const GlobalStyle = createGlobalStyle`
     --color-avatar-overlay: color-mix(in srgb, var(--color-surface-bright) 46%, transparent);
     --color-mask-opaque: #000000;
 
-    --border-radius: 6px;
-    --button-radius: 12px;
+    --border-radius: ${storefrontTheme.borderRadius};
+    --button-radius: ${storefrontTheme.buttonRadius};
     --corner-cut: 1.25rem;
     --shadow: 0 10px 18px -6px var(--color-shadow-medium), 0 3px 6px -2px var(--color-shadow-light);
     --shadow-page: 0 8px 18px -6px var(--color-shadow-medium), 0 2px 6px -2px var(--color-shadow-light);

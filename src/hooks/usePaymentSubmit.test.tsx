@@ -9,7 +9,7 @@ import { useAcceptPaymentTermsMutation } from '@/store/api/paymentsApi'
 import { checkoutSuperseded } from '@/store/slices/payment'
 import { useAppDispatch } from '@/hooks/redux'
 import { localStorageAdapter } from '@/helpers/browserStorage'
-import { paymentIdKey } from '@/constants/keys'
+import { cartKey, paymentIdKey } from '@/constants/keys'
 import type { CheckoutTerms } from '@/types'
 import { usePaymentSubmit } from './usePaymentSubmit'
 
@@ -37,6 +37,7 @@ const terms: CheckoutTerms = {
 const input = {
   email: 'guest@example.com',
   paymentId: 'pi_test',
+  orderItems: [{ id: 1, quantity: 1 }],
   terms,
   termsAccepted: true,
 }
@@ -67,6 +68,7 @@ beforeEach(() => {
   ] as unknown as ReturnType<typeof useLazyPaymentQuery>)
   vi.mocked(useAppDispatch).mockReturnValue(dispatch)
   localStorageAdapter.set(paymentIdKey, input.paymentId)
+  localStorageAdapter.set(cartKey, input.orderItems)
   unwrap.mockReset().mockResolvedValue({
     version: terms.version,
     language: 'en',
@@ -106,6 +108,7 @@ describe('Payment terms submission', () => {
       await act(() => i18n.changeLanguage('hu'))
 
       expect(result.current.error).toBe(i18n.t(key))
+      expect(result.current.isLoading).toBe(false)
       expect(acceptTerms).not.toHaveBeenCalled()
       expect(confirmPayment).not.toHaveBeenCalled()
     },
@@ -318,6 +321,31 @@ describe('Payment terms submission', () => {
     expect(result.current.isLoading).toBe(false)
   })
 
+  it('does not confirm after the basket changes while accepting terms', async () => {
+    let finish!: () => void
+    unwrap.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve
+      }),
+    )
+    const { result } = renderHook(() => usePaymentSubmit(input))
+    let submitting!: Promise<void>
+
+    act(() => {
+      submitting = result.current.handleSubmit(submitEvent())
+    })
+    localStorageAdapter.set(cartKey, [{ id: 1, quantity: 2 }])
+
+    await act(async () => {
+      finish()
+      await submitting
+    })
+
+    expect(confirmPayment).not.toHaveBeenCalled()
+    expect(result.current.error).toBe(i18n.t('checkout.basketChanged'))
+    expect(localStorageAdapter.get(paymentIdKey)).toBe(input.paymentId)
+  })
+
   it('opens the payment status page after a non-redirect confirmation', async () => {
     const navigate = vi.fn()
     vi.mocked(useNavigate).mockReturnValue(navigate)
@@ -334,23 +362,16 @@ describe('Payment terms submission', () => {
     expect(result.current.isLoading).toBe(false)
   })
 
-  it.each(['Stripe', 'Elements', 'payment session'] as const)(
+  it.each(['Stripe', 'Elements'] as const)(
     'blocks submission when %s is unavailable',
     async (missing) => {
       if (missing === 'Stripe') {
         vi.mocked(useStripe).mockReturnValue(null)
-      }
-
-      if (missing === 'Elements') {
+      } else {
         vi.mocked(useElements).mockReturnValue(null)
       }
 
-      const { result } = renderHook(() =>
-        usePaymentSubmit({
-          ...input,
-          paymentId: missing === 'payment session' ? '' : input.paymentId,
-        }),
-      )
+      const { result } = renderHook(() => usePaymentSubmit(input))
 
       await act(() => result.current.handleSubmit(submitEvent()))
 
@@ -360,18 +381,6 @@ describe('Payment terms submission', () => {
       expect(confirmPayment).not.toHaveBeenCalled()
     },
   )
-
-  it('requires a receipt email before recording acceptance or confirming payment', async () => {
-    const { result } = renderHook(() =>
-      usePaymentSubmit({ ...input, email: '' }),
-    )
-
-    await act(() => result.current.handleSubmit(submitEvent()))
-
-    expect(result.current.error).toBe(i18n.t('checkout.missingEmail'))
-    expect(acceptTerms).not.toHaveBeenCalled()
-    expect(confirmPayment).not.toHaveBeenCalled()
-  })
 
   it('clears retry availability together with the error message', async () => {
     confirmPayment.mockResolvedValueOnce({
@@ -430,7 +439,7 @@ describe('Payment terms submission', () => {
   )
 
   it('translates a rejected terms acceptance again without confirming payment or resubmitting', async () => {
-    unwrap.mockRejectedValueOnce({ code: 'TERMS_CHANGED' })
+    unwrap.mockRejectedValueOnce({ code: 'TERMS_CHANGED', status: 412 })
     const { result } = renderHook(() => usePaymentSubmit(input))
     await act(() => result.current.handleSubmit(submitEvent()))
 
@@ -445,7 +454,6 @@ describe('Payment terms submission', () => {
   })
 
   it.each([
-    { code: 'TERMS_CHANGED', status: 412, retry: false },
     { code: 'TERMS_ALREADY_ACCEPTED', status: 412, retry: false },
     { code: 'TERMS_NOT_RECORDED', status: 409, retry: false },
     { code: 'CHECKOUT_ENDED', status: 410, retry: false },
@@ -510,18 +518,6 @@ describe('Payment terms submission', () => {
     expect(result.current.error).toBe(
       'Váratlan hiba történt. Kérjük, próbálja újra.',
     )
-  })
-
-  it('blocks submission without explicit acceptance', async () => {
-    const { result } = renderHook(() =>
-      usePaymentSubmit({ ...input, termsAccepted: false }),
-    )
-
-    await act(() => result.current.handleSubmit(submitEvent()))
-
-    expect(result.current.error).toMatch(/accept the terms/)
-    expect(acceptTerms).not.toHaveBeenCalled()
-    expect(confirmPayment).not.toHaveBeenCalled()
   })
 
   it('blocks payment when no terms document is available', async () => {

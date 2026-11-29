@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  NavigationType,
   Outlet,
+  ScrollRestoration,
   useLocation,
   useMatches,
-  useNavigationType,
 } from 'react-router'
 import { skipToken } from '@reduxjs/toolkit/query'
 import { booksApi } from '@/store/api/booksApi'
@@ -13,8 +12,7 @@ import { type pageTitle, parseBookId, ROUTE } from './route'
 
 export function RouteAccessibility() {
   const { t } = useTranslation()
-  const { pathname, search } = useLocation()
-  const navigationType = useNavigationType()
+  const { pathname, search, hash } = useLocation()
   const matches = useMatches()
   const bookId =
     matches.at(-1)?.id === ROUTE.BOOK
@@ -44,6 +42,11 @@ export function RouteAccessibility() {
     }
 
     previousPage.current = pageKey
+
+    if (hash) {
+      return
+    }
+
     const main = document.querySelector('main')
     const activeElement = document.activeElement
 
@@ -54,8 +57,13 @@ export function RouteAccessibility() {
       return
     }
 
-    main?.focus({ preventScroll: navigationType === NavigationType.Pop })
-  }, [navigationType, pageKey])
+    main?.focus({ preventScroll: true })
+  }, [hash, pageKey])
 
-  return <Outlet />
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  )
 }

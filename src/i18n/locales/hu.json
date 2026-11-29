@@ -146,6 +146,7 @@
   },
   "filters": {
     "title": "Szűrők",
+    "apply": "Alkalmazás",
     "open": "Szűrők megnyitása",
     "close": "Szűrők bezárása",
     "minimumPrice": "Legalacsonyabb ár",
@@ -255,6 +256,8 @@
     "ready": "A fizetés előkészítése kész. Átirányítás..."
   },
   "checkout": {
+    "shippingAddress": "Szállítási cím",
+    "paymentDetails": "Fizetési adatok",
     "title": "Fizetés",
     "loading": "Fizetés betöltése",
     "error": "A fizetés betöltése nem sikerült. Kérjük, próbálja újra később.",
@@ -266,6 +269,7 @@
     "cancelRetry": "Megszakítás újrapróbálása",
     "canceling": "Fizetés megszakítása...",
     "cancelError": "A fizetés most nem szakítható meg. Kérjük, próbálja újra.",
+    "basketChanged": "A kosarad megváltozott. A fizetés folytatásához térj vissza a kosaradhoz.",
     "priceChanged": "A kosárban szereplő árak megváltoztak. Fizetés előtt kérjük, ellenőrizze őket.",
     "createError": "A rendelés létrehozása nem sikerült.",
     "inProgress": "A fizetés előkészítése még folyamatban van. Kérjük, próbálja újra.",

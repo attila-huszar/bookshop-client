@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { booksApi, useBooksQuery } from '@/store/api/booksApi'
 import { booksQueryArgs } from '@/store/selectors'
@@ -14,6 +15,7 @@ import { StyledFilter } from './components/Filter/Filter.style'
 import { MobileFilters } from './components/Filter/MobileFilters'
 import {
   ProductsGrid,
+  ProductsResults,
   ResultsStatus,
   ShopHeading,
   StyledProducts,
@@ -23,6 +25,7 @@ function Products() {
   const { t } = useTranslation()
   const { isMobile } = useBreakpoints()
   const dispatch = useAppDispatch()
+  const resultsRef = useRef<HTMLElement>(null)
   const queryArgs = useAppSelector(booksQueryArgs)
   const prefetchBooks = booksApi.usePrefetch('books', {
     ifOlderThan: CacheTime.FiveMinutes,
@@ -56,6 +59,7 @@ function Products() {
           total={page?.total ?? 0}
           currentPage={queryArgs.currentPage}
           itemsPerPage={queryArgs.itemsPerPage}
+          resultsRef={resultsRef}
           onPageChange={(page) => dispatch(setBooksCurrentPage(page))}
           onPagePrefetch={(page) =>
             prefetchBooks({ ...queryArgs, currentPage: page })
@@ -69,15 +73,20 @@ function Products() {
 
   return (
     <StyledProducts>
-      <section>
-        <ShopHeading>{t('navigation.shop')}</ShopHeading>
+      <ProductsResults
+        ref={resultsRef}
+        tabIndex={-1}
+        aria-labelledby="shop-results-title">
+        <ShopHeading id="shop-results-title">
+          {t('navigation.shop')}
+        </ShopHeading>
         <ResultsStatus aria-live="polite" aria-atomic="true">
           {page && !booksError
             ? t('catalogue.matchingBooks', { count: page.total })
             : null}
         </ResultsStatus>
         {renderBooks()}
-      </section>
+      </ProductsResults>
       {isMobile ? (
         <MobileFilters />
       ) : (

@@ -10,70 +10,87 @@ export const CheckoutButton = styled(StyledButton).attrs({
 `
 
 export const StyledCheckout = styled.section`
-  --page-loading-height: calc(100dvh - 4rem);
+  display: grid;
+  gap: 1.5rem;
+  max-width: 70rem;
+  margin-inline: auto;
+  padding: 0.5rem clamp(0.75rem, 3vw, 2rem) 3rem;
 
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2rem;
-  margin: 2rem 0;
-
-  .stripe-form {
-    width: 32rem;
-
-    ${media.down('sm')`
-      width: 85vw;
-    `}
-
-    height: fit-content;
-    padding: 1.5rem;
-    border-radius: 10px;
-    background-color: var(--color-surface-container-lowest);
-    box-shadow: var(--shadow);
+  > h2 {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    text-wrap: balance;
   }
+`
 
-  #payment-form {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+export const CheckoutLayout = styled.form`
+  --checkout-gap: clamp(1rem, 2.5vw, 1.75rem);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--checkout-gap);
+
+  ${media.up('md')`
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+  `}
+`
+
+export const CheckoutFields = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--checkout-gap);
+  min-inline-size: 0;
+`
+
+export const CheckoutPanel = styled.section`
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--corner-cut);
+  background: var(--color-surface-container-lowest);
+  box-shadow: var(--shadow-page);
+
+  > h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
   }
+`
+
+export const CheckoutActions = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.75rem;
+`
+
+export const CheckoutSummary = styled(CheckoutPanel)`
+  background: var(--color-surface-container-low);
+
+  ${media.up('md')`
+    position: sticky;
+    inset-block-start: calc(var(--storefront-header-height, 0px) + 1rem);
+  `}
 
   #payment-message,
   #cancel-message {
-    margin-top: 1rem;
-    font-size: 1rem;
-    text-align: center;
-    color: var(--color-on-surface-variant);
-  }
-
-  #payment-message.error {
     padding: 0.625rem 1rem;
     color: var(--color-error-hover);
     background-color: var(--color-error-container);
     border: 1px solid var(--color-error);
     border-radius: var(--border-radius);
-  }
-
-  #payment-element {
-    margin: 1rem 0 0;
+    overflow-wrap: anywhere;
   }
 
   .checkout-review {
-    padding: 0.75rem;
-    border-radius: var(--border-radius);
-    background-color: var(--color-surface-container-high);
     font-size: 0.875rem;
 
-    h3 {
-      margin-bottom: 0.375rem;
-      color: var(--color-on-surface-variant);
+    p {
+      padding-block-start: 0.75rem;
+      border-block-start: 1px solid var(--color-outline-variant);
       font-size: 1rem;
       font-weight: 700;
-    }
-
-    p {
-      margin-bottom: 0;
     }
 
     ul {
@@ -85,14 +102,21 @@ export const StyledCheckout = styled.section`
     }
 
     li {
-      display: flex;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.75rem;
+      overflow-wrap: anywhere;
+
+      > :last-child {
+        white-space: nowrap;
+      }
     }
   }
 
   .checkout-terms {
+    padding-block-start: 1rem;
+    border-block-start: 1px solid var(--color-outline-variant);
+
     .checkout-terms-acceptance {
       display: flex;
       align-items: flex-start;
@@ -126,8 +150,15 @@ export const StyledCheckout = styled.section`
     }
 
     a {
+      color: var(--color-primary);
       text-decoration: underline;
     }
+
+    ${media.down('sm')`
+      .checkout-terms-acceptance label {
+        line-height: 1.6;
+      }
+    `}
   }
 
   .payment-submit-status {

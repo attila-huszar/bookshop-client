@@ -5,7 +5,6 @@ import { log } from '@/api/logs'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import { usersApi } from '@/store/api/usersApi'
 import { authSessionChangeCompleted } from '@/store/slices/auth'
-import { cartClear } from '@/store/slices/cart'
 import { checkoutReady } from '@/store/slices/payment'
 import { createAppStore } from '@/store/store'
 import {
@@ -27,7 +26,12 @@ vi.mock('@stripe/react-stripe-js', () => ({
 }))
 vi.mock('./components', () => ({
   AddressForm: () => <p>Shipping form</p>,
-  CheckoutForm: () => <p>Payment form</p>,
+  CheckoutForm: ({ children }: { children: React.ReactNode }) => (
+    <>
+      {children}
+      <p>Payment form</p>
+    </>
+  ),
 }))
 vi.mock('./components/PaymentStatus/PaymentStatus', () => ({
   PaymentStatus: () => <p>Payment result</p>,
@@ -169,7 +173,7 @@ describe('checkout updates from another tab', () => {
       renderCheckout()
 
       act(() => {
-        createAppStore().dispatch(cartClear())
+        createAppStore().dispatch(resetCheckout())
         window.dispatchEvent(
           event === 'storage'
             ? new StorageEvent('storage', {
@@ -206,7 +210,7 @@ describe('checkout updates from another tab', () => {
     renderCheckout()
 
     act(() => {
-      createAppStore().dispatch(cartClear())
+      createAppStore().dispatch(resetCheckout())
       window.dispatchEvent(
         new StorageEvent('storage', {
           key: paymentIdKey,
@@ -266,7 +270,7 @@ describe('checkout updates from another tab', () => {
     vi.useFakeTimers()
 
     act(() => {
-      store.dispatch(cartClear())
+      store.dispatch(resetCheckout())
       vi.advanceTimersByTime(uiTiming.checkoutRedirectMs * 2)
     })
 

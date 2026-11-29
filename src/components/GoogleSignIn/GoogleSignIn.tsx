@@ -32,7 +32,7 @@ export function GoogleSignIn({ disabled, onCredential }: GoogleSignInProps) {
   )
 
   useEffect(() => {
-    const google = window.google?.accounts.id
+    const google = window.google?.accounts?.id
 
     if (!scriptLoadedSuccessfully || !google) {
       return
@@ -91,7 +91,7 @@ export function GoogleSignIn({ disabled, onCredential }: GoogleSignInProps) {
 
   useEffect(() => {
     const container = containerRef.current
-    const google = window.google?.accounts.id
+    const google = window.google?.accounts?.id
 
     if (!container || !google || !buttonSignal || buttonSignal.aborted) {
       return

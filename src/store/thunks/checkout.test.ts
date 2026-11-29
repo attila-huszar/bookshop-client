@@ -21,6 +21,7 @@ import type { PaymentIntentResponse } from '@/types'
 import { HttpErrorCode, PaymentErrorCode } from '@/types/ApiError'
 import {
   cancelCheckout,
+  completeCheckout,
   getCheckoutPaymentId,
   listenForCheckoutChanges,
   recoverCheckout,
@@ -30,6 +31,7 @@ import {
 } from './checkout'
 
 const payment = { items: [{ id: 7, quantity: 1 }], expectedTotal: 12 }
+const review = { terms: null, order: { items: payment.items, total: 12 } }
 const session = (paymentId = 'pi_test') => ({
   paymentId,
   paymentToken: paymentId + '_secret',
@@ -258,11 +260,12 @@ describe('checkout coordinator', () => {
     expect(getCheckoutPaymentId()).toBe('pi_test')
     expect(store.getState().payment.payment).toEqual(session())
 
+    fetchMock.mockResolvedValueOnce(json(review))
     await expect(store.dispatch(startCheckout(payment))).resolves.toEqual({
       type: 'existing',
       paymentId: 'pi_test',
     })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(requests.map(({ method }) => method)).toEqual(['POST', 'GET'])
   })
 
   it('stores only the safe ID and keeps Stripe credentials in memory', async () => {
@@ -321,14 +324,75 @@ describe('checkout coordinator', () => {
     },
   )
 
-  it('reuses an existing checkout without creating another intent', async () => {
-    store.dispatch(recoverCheckout('pi_existing'))
+  it('cancels the previous intent before creating one for the updated basket', async () => {
+    await store.dispatch(startCheckout(payment))
+    store.dispatch(cartQuantitySet({ cartItem: { id: 7 }, newQuantity: 2 }))
+    fetchMock
+      .mockResolvedValueOnce(json(review))
+      .mockResolvedValueOnce(json(intent()))
+      .mockResolvedValueOnce(json(intent('pi_test', 'canceled')))
+      .mockResolvedValueOnce(json(session('pi_updated')))
 
-    await expect(store.dispatch(startCheckout(payment))).resolves.toEqual({
-      type: 'existing',
-      paymentId: 'pi_existing',
-    })
-    expect(fetchMock).not.toHaveBeenCalled()
+    await expect(
+      store.dispatch(
+        startCheckout({
+          items: [{ id: 7, quantity: 2 }],
+          expectedTotal: 24,
+        }),
+      ),
+    ).resolves.toEqual({ type: 'ready', payment: session('pi_updated') })
+
+    expect(requests.map(({ method }) => method)).toEqual([
+      'POST',
+      'GET',
+      'GET',
+      'DELETE',
+      'POST',
+    ])
+    expect(requests[4]?.headers.get('Idempotency-Key')).not.toBe(
+      requests[0]?.headers.get('Idempotency-Key'),
+    )
+  })
+
+  it.each(['requires_action', 'processing', 'succeeded'] as const)(
+    'returns to the previous checkout while its payment is %s',
+    async (status) => {
+      store.dispatch(recoverCheckout('pi_test'))
+      store.dispatch(cartQuantitySet({ cartItem: { id: 7 }, newQuantity: 2 }))
+      fetchMock
+        .mockResolvedValueOnce(json(review))
+        .mockResolvedValueOnce(json(intent('pi_test', status)))
+
+      await expect(
+        store.dispatch(
+          startCheckout({
+            items: [{ id: 7, quantity: 2 }],
+            expectedTotal: 24,
+          }),
+        ),
+      ).resolves.toEqual({ type: 'existing', paymentId: 'pi_test' })
+
+      expect(requests.map(({ method }) => method)).toEqual(['GET', 'GET'])
+      expect(getCheckoutPaymentId()).toBe('pi_test')
+    },
+  )
+
+  it('removes purchased quantities only once and preserves additions', async () => {
+    store.dispatch(recoverCheckout('pi_test'))
+    store.dispatch(cartQuantitySet({ cartItem: { id: 7 }, newQuantity: 3 }))
+    store.dispatch(cartAdd({ id: 8 }))
+    fetchMock.mockResolvedValueOnce(json(review))
+
+    await Promise.all([
+      store.dispatch(completeCheckout('pi_test')),
+      store.dispatch(completeCheckout('pi_test')),
+    ])
+
+    expect(store.getState().cart.cartItems).toEqual([
+      { id: 7, quantity: 2 },
+      { id: 8, quantity: 1 },
+    ])
+    expect(getCheckoutPaymentId()).toBeNull()
   })
 
   it('accepts equal basket intent regardless of stored field order', async () => {
@@ -375,6 +439,7 @@ describe('checkout coordinator', () => {
     await store.dispatch(startCheckout(payment))
     sessionStorage.clear()
     const secondTab = createAppStore()
+    fetchMock.mockResolvedValueOnce(json(review))
 
     await expect(secondTab.dispatch(startCheckout(payment))).resolves.toEqual({
       type: 'existing',
@@ -383,9 +448,7 @@ describe('checkout coordinator', () => {
     fetchMock.mockResolvedValueOnce(json(intent()))
     await secondTab.dispatch(restoreCheckout('pi_test'))
 
-    expect(
-      requests.filter((request) => request.method === 'POST'),
-    ).toHaveLength(1)
+    expect(requests.map(({ method }) => method)).toEqual(['POST', 'GET', 'GET'])
     expect(secondTab.getState().payment.payment).toEqual(session())
     secondTab.dispatch(bookshopApi.util.resetApiState())
   })

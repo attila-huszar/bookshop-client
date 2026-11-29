@@ -4,11 +4,34 @@ import { fileURLToPath } from 'url'
 import { defineConfig, loadEnv, searchForWorkspaceRoot, withFilter } from 'vite'
 import svgr from 'vite-plugin-svgr'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd())
-  const isDevelopment = mode === 'development'
+
+  const serverOrigin = env.VITE_SERVER_URL
+  const apiPath = '/api'
+  const isDirectApiBuild = command === 'build' && process.env.CF_PAGES !== '1'
+
+  const apiBaseUrl =
+    isDirectApiBuild && serverOrigin ? `${serverOrigin}${apiPath}` : apiPath
+
+  const proxy =
+    mode === 'development'
+      ? {
+          [apiPath]: {
+            target: serverOrigin,
+            changeOrigin: true,
+            secure: false,
+          },
+        }
+      : undefined
 
   return {
+    define: {
+      __API_BASE_URL__: JSON.stringify(apiBaseUrl),
+      __SKIP_NGROK_BROWSER_WARNING__: /\.ngrok-free\.(app|dev)$/i.test(
+        serverOrigin ?? '',
+      ),
+    },
     plugins: [
       react(),
       babel({ presets: [reactCompilerPreset()] }),
@@ -20,16 +43,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      proxy: isDevelopment
-        ? {
-            '/api': {
-              target: env.VITE_SERVER_URL,
-              rewrite: (path) => path.replace(/^\/api/, ''),
-              changeOrigin: true,
-              secure: false,
-            },
-          }
-        : undefined,
+      proxy,
       fs: {
         allow: [searchForWorkspaceRoot(process.cwd())],
       },
@@ -101,7 +115,6 @@ export default defineConfig(({ mode }) => {
       reporters: 'dot',
       env: {
         VITE_BASE_URL: 'http://localhost:5173',
-        VITE_SERVER_URL: 'http://localhost:5000',
         VITE_STRIPE_PUBLIC_KEY: 'pk_test_mock_stripe_key',
         VITE_LOCIZE_PROJECT_ID: '',
       },

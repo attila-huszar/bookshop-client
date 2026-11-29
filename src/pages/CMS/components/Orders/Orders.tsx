@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from 'react'
+import { Fragment, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext } from 'react-router'
 import { useCmsOrdersQuery } from '@/store/api/ordersApi'
@@ -18,6 +18,7 @@ import { OrdersTable } from './Orders.style'
 export const Orders = () => {
   const { t } = useTranslation()
   const captionId = useId()
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null)
   const {
@@ -77,7 +78,7 @@ export const Orders = () => {
 
   return (
     <>
-      <OrdersTable aria-labelledby={captionId}>
+      <OrdersTable ref={resultsRef} aria-labelledby={captionId}>
         <table>
           <caption id={captionId}>
             {t('cms.entities.order', { count: 2 })}
@@ -249,6 +250,7 @@ export const Orders = () => {
         total={orders.length}
         currentPage={currentPage}
         itemsPerPage={itemsPerPage}
+        resultsRef={resultsRef}
         onPageChange={(page) => {
           setExpandedOrderId(null)
           onPageChange(page)

@@ -1,7 +1,7 @@
+import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/Button'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
-import { scrollToTop } from '@/helpers/scrollToTop'
 import { uiTiming } from '@/constants/time'
 import { CaretLeftEndIcon, CaretLeftIcon, EllipsisIcon } from '@/assets/svg'
 import { PageSelectButton, StyledPagination } from './Pagination.style'
@@ -10,6 +10,7 @@ type PaginationProps = {
   total: number
   currentPage: number
   itemsPerPage: number
+  resultsRef: RefObject<HTMLElement | null>
   onPageChange: (page: number) => void
   onPagePrefetch?: (page: number) => void
 }
@@ -18,6 +19,7 @@ export function Pagination({
   total,
   currentPage,
   itemsPerPage,
+  resultsRef,
   onPageChange,
   onPagePrefetch,
 }: PaginationProps) {
@@ -43,7 +45,10 @@ export function Pagination({
 
     schedulePagePrefetch.cancel()
     onPageChange(page)
-    scrollToTop()
+
+    const results = resultsRef.current
+    results?.focus({ preventScroll: true })
+    results?.scrollIntoView({ behavior: 'instant', block: 'start' })
   }
 
   const getPageNumbers = () => {

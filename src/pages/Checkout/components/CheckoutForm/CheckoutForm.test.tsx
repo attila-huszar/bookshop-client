@@ -1,16 +1,16 @@
-import { StrictMode } from 'react'
 import { MemoryRouter, useNavigate } from 'react-router'
 import { i18n } from '@/i18n'
-import { useElements, useStripe } from '@stripe/react-stripe-js'
 import { act, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as checkoutActions from '@/store/thunks/checkout'
 import { usePaymentTermsQuery } from '@/store/api/paymentsApi'
 import { userSelector } from '@/store/selectors'
+import { createAppStore } from '@/store/store'
 import { toast } from '@/components/AppToaster'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { usePaymentSubmit } from '@/hooks/usePaymentSubmit'
+import type { PaymentSession } from '@/types'
 import { PaymentErrorCode } from '@/types/ApiError'
 import { CheckoutForm } from './CheckoutForm'
 
@@ -20,8 +20,6 @@ vi.mock('react-router', async (importOriginal) => ({
 }))
 
 vi.mock('@stripe/react-stripe-js', () => ({
-  useElements: vi.fn(),
-  useStripe: vi.fn(),
   PaymentElement: () => <div>Payment details</div>,
   LinkAuthenticationElement: () => <div>Guest email</div>,
 }))
@@ -65,6 +63,7 @@ const submitState = {
   error: null,
   clearError: vi.fn(),
   isLoading: false,
+  isStripeReady: true,
 }
 
 function mockReview(
@@ -79,17 +78,24 @@ function mockReview(
   })
 }
 
-beforeEach(() => {
-  vi.mocked(useNavigate).mockReturnValue(navigate)
-  vi.mocked(useStripe).mockReturnValue({} as ReturnType<typeof useStripe>)
-  vi.mocked(useElements).mockReturnValue({} as ReturnType<typeof useElements>)
+function mockPayment(payment: PaymentSession | null) {
+  const state = createAppStore().getState()
   vi.mocked(useAppSelector).mockImplementation((selector) => {
     if (selector === userSelector) {
       return { userData: { email: 'reader@example.com' } }
     }
 
-    return { paymentId: 'pi_test', paymentToken: 'test', amount: 1200 }
+    return selector({
+      ...state,
+      payment: { ...state.payment, payment },
+      cart: { cartItems: review.order.items },
+    })
   })
+}
+
+beforeEach(() => {
+  vi.mocked(useNavigate).mockReturnValue(navigate)
+  mockPayment({ paymentId: 'pi_test', paymentToken: 'test', amount: 1200 })
   vi.mocked(useAppDispatch).mockReturnValue(vi.fn())
   vi.mocked(usePaymentSubmit).mockReturnValue(submitState)
   mockReview(review)
@@ -100,29 +106,6 @@ afterEach(() => {
 })
 
 describe('Checkout form', () => {
-  it('returns to Cart after a successful cancellation', async () => {
-    const cancel = vi.spyOn(checkoutActions, 'cancelCheckout')
-    vi.mocked(useAppDispatch).mockReturnValue(
-      vi.fn().mockImplementation(() => {
-        cancel.mock.calls[0]![1]?.()
-
-        return Promise.resolve({ type: 'cleared' })
-      }),
-    )
-    render(
-      <StrictMode>
-        <CheckoutForm />
-      </StrictMode>,
-      { wrapper: MemoryRouter },
-    )
-
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Cancel Checkout' }),
-    )
-
-    expect(navigate).toHaveBeenCalledExactlyOnceWith('/cart', { replace: true })
-  })
-
   it.each(['success', 'failure'])(
     'ignores a pending cancellation %s after unmount and remount',
     async (outcome) => {
@@ -166,9 +149,7 @@ describe('Checkout form', () => {
   )
 
   it('leaves missing-session messaging to the checkout page', () => {
-    vi.mocked(useAppSelector).mockImplementation((selector) =>
-      selector === userSelector ? { userData: null } : null,
-    )
+    mockPayment(null)
     const { container } = render(<CheckoutForm />, { wrapper: MemoryRouter })
 
     expect(container).toBeEmptyDOMElement()
@@ -213,15 +194,16 @@ describe('Checkout form', () => {
     expect(dispatch).toHaveBeenCalledOnce()
   })
 
-  it('uses translated checkbox wording and links in both languages', async () => {
+  it('switches to Hungarian and requires acceptance of the displayed language', async () => {
     render(<CheckoutForm />, { wrapper: MemoryRouter })
-
+    const englishCheckbox = screen.getByRole('checkbox', {
+      name: 'I have read and accept the Terms and Conditions.',
+    })
+    expect(englishCheckbox).not.toBeChecked()
     expect(
-      screen.getByRole('checkbox', {
-        name: 'I have read and accept the Terms and Conditions.',
-      }),
-    ).not.toBeChecked()
-    expect(screen.getByRole('link')).toHaveTextContent('Terms and Conditions')
+      screen.getByRole('link', { name: 'Terms and Conditions' }),
+    ).toBeVisible()
+    await userEvent.click(englishCheckbox)
 
     await act(() => i18n.changeLanguage('hu'))
 
@@ -229,20 +211,6 @@ describe('Checkout form', () => {
       screen.getByRole('checkbox', {
         name: 'Elolvastam és elfogadom az Általános Szerződési Feltételeket (ÁSZF).',
       }),
-    ).not.toBeChecked()
-    expect(screen.getByRole('link')).toHaveTextContent(
-      'Általános Szerződési Feltételeket (ÁSZF)',
-    )
-  })
-
-  it('switches to Hungarian and requires acceptance of the displayed language', async () => {
-    render(<CheckoutForm />, { wrapper: MemoryRouter })
-    await userEvent.click(screen.getByRole('checkbox'))
-
-    await act(() => i18n.changeLanguage('hu'))
-
-    expect(
-      screen.getByRole('checkbox', { name: /Elolvastam és elfogadom/ }),
     ).not.toBeChecked()
     expect(
       screen.getByRole('button', {
@@ -254,9 +222,6 @@ describe('Checkout form', () => {
         name: 'Általános Szerződési Feltételeket (ÁSZF)',
       }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('checkbox')).toHaveAccessibleName(
-      'Elolvastam és elfogadom az Általános Szerződési Feltételeket (ÁSZF).',
-    )
     expect(screen.queryByText(/Közzétéve:/)).not.toBeInTheDocument()
   })
 

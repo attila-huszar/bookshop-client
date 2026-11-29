@@ -146,6 +146,7 @@
   },
   "filters": {
     "title": "Filters",
+    "apply": "Apply",
     "open": "Open filters",
     "close": "Close filters",
     "minimumPrice": "Minimum price",
@@ -255,6 +256,8 @@
     "ready": "Checkout session ready. Redirecting..."
   },
   "checkout": {
+    "shippingAddress": "Shipping address",
+    "paymentDetails": "Payment details",
     "title": "Checkout",
     "loading": "Loading your checkout",
     "error": "Failed to load checkout, please try again later.",
@@ -266,6 +269,7 @@
     "cancelRetry": "Retry Cancel Checkout",
     "canceling": "Canceling checkout...",
     "cancelError": "Unable to cancel checkout right now. Please try again.",
+    "basketChanged": "Your cart has changed. Return to your cart to continue checkout.",
     "priceChanged": "Prices have been updated in your cart. Please review before checkout.",
     "createError": "Order creation failed",
     "inProgress": "Checkout is still being prepared. Please try again.",

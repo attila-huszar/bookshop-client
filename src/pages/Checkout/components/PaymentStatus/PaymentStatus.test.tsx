@@ -1,10 +1,9 @@
-import { StrictMode } from 'react'
 import { useNavigate } from 'react-router'
 import { i18n } from '@/i18n'
 import { act, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cartClear } from '@/store/slices/cart'
+import * as checkoutActions from '@/store/thunks/checkout'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { usePaymentStatus } from '@/hooks/usePaymentStatus'
 import { formatPaymentStatus } from '@/helpers/checkout'
@@ -68,15 +67,15 @@ describe('PaymentStatus', () => {
     expect(screen.getByTestId('payment-animation')).toBeInTheDocument()
   })
 
-  it('translates successful payment without clearing the session again on language change', async () => {
+  it('handles success once across Strict Mode and a language change', async () => {
     vi.mocked(usePaymentStatus).mockReturnValue({
       status: { type: 'succeeded' },
       retry: vi.fn(),
     })
 
-    render(<PaymentStatus />)
+    render(<PaymentStatus />, { reactStrictMode: true })
 
-    expect(dispatch).toHaveBeenCalledWith(cartClear())
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(expect.any(Function))
     expect(screen.getByText(/Payment successful/)).toBeVisible()
     expect(screen.getByText('✅')).toHaveAttribute('aria-hidden', 'true')
 
@@ -103,23 +102,8 @@ describe('PaymentStatus', () => {
     expect(formatPaymentStatus('requires_payment_method')).toMatch(/^💳 /)
     await userEvent.click(screen.getByRole('button', { name: 'Back to Cart' }))
 
-    expect(dispatch).toHaveBeenCalledExactlyOnceWith(expect.any(Function))
+    expect(dispatch).not.toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith('/cart', { replace: true })
-  })
-
-  it('clears a successful payment once during Strict Mode effect replay', () => {
-    vi.mocked(usePaymentStatus).mockReturnValue({
-      status: { type: 'succeeded' },
-      retry: vi.fn(),
-    })
-    render(
-      <StrictMode>
-        <PaymentStatus />
-      </StrictMode>,
-    )
-
-    expect(dispatch).toHaveBeenCalledWith(cartClear())
-    expect(dispatch).toHaveBeenCalledTimes(1)
   })
 
   it('handles each new successful payment while retaining the result after session cleanup', () => {
@@ -159,6 +143,7 @@ describe('PaymentStatus', () => {
   })
 
   it('leaves a canceled checkout for the shop without clearing the cart', async () => {
+    vi.spyOn(checkoutActions, 'getCheckoutPaymentId').mockReturnValue('pi_test')
     vi.mocked(usePaymentStatus).mockReturnValue({
       status: { type: 'canceled' },
       retry: vi.fn(),

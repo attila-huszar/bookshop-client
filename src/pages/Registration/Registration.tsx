@@ -12,7 +12,6 @@ import { Button, IconButton } from '@/components/Button'
 import { CountrySelect } from '@/components/CountrySelect'
 import { FormikField } from '@/components/FormikField'
 import { getErrorMessage } from '@/helpers/errors'
-import { scrollToTop } from '@/helpers/scrollToTop'
 import { registrationSchema } from '@/validation/userSchemas'
 import { registrationInitialValues } from '@/constants/defaultValues'
 import { RegisterRequest } from '@/types'
@@ -38,7 +37,6 @@ export function Registration() {
   useEffect(() => {
     const lifecycle = { active: true }
     lifecycleRef.current = lifecycle
-    scrollToTop()
 
     void getUserCountry().then(({ country }) => {
       const form = formikRef.current

@@ -105,7 +105,7 @@ export const CMS = () => {
   return (
     <StyledCMS>
       <ExtraSpace />
-      <MainContainer>
+      <MainContainer tabIndex={-1}>
         <MenuButtons>
           <Button
             onClick={editor.onAdd}

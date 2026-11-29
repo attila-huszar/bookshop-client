@@ -1,6 +1,6 @@
 import type { Dispatch } from '@reduxjs/toolkit'
 import { paymentsApi } from '@/store/api/paymentsApi'
-import { cartRestored } from '@/store/slices/cart'
+import { cartItemsPurchased, cartRestored } from '@/store/slices/cart'
 import {
   checkoutAborted,
   checkoutFailed,
@@ -13,7 +13,8 @@ import type { AppDispatch, RootState } from '@/store/store'
 import { refreshCartPrices } from '@/store/thunks/cart'
 import { localStorageAdapter } from '@/helpers/browserStorage'
 import { areCartItemsEqual, readStoredCart } from '@/helpers/cart'
-import { getApiError, toAppError } from '@/helpers/errors'
+import { isPaymentProcessingOrSuccessful } from '@/helpers/checkout'
+import { getApiError, getApiErrorStatus, toAppError } from '@/helpers/errors'
 import {
   clearClientIdempotencyKey,
   getClientIdempotencyKey,
@@ -50,8 +51,31 @@ export type CheckoutResult =
   | { type: 'cleared' }
   | { type: 'stale' }
 
+const checkoutLock = 'bookshop-checkout'
+
+const withCheckoutLock = async <T>(callback: () => T) =>
+  navigator.locks?.request
+    ? navigator.locks.request(checkoutLock, callback)
+    : callback()
+
 export const getCheckoutPaymentId = () =>
   localStorageAdapter.get<string>(paymentIdKey)
+
+// The current session lacks access, or the saved checkout is missing or gone.
+const unavailableCheckoutStatuses = [401, 403, 404, 410]
+
+const isCheckoutUnavailable = (status: number | undefined) =>
+  status !== undefined && unavailableCheckoutStatuses.includes(status)
+
+const readCheckoutOrder = async (dispatch: AppDispatch, paymentId: string) => {
+  const review = await dispatch(
+    paymentsApi.endpoints.paymentTerms.initiate(paymentId, {
+      subscribe: false,
+    }),
+  ).unwrap()
+
+  return review.order
+}
 
 /** Read current shared state, since a queued event can describe an older write. */
 export function listenForCheckoutChanges(store: {
@@ -195,11 +219,15 @@ async function requestCheckout(
 
       try {
         await request.unwrap()
-
-        return { type: 'cleared' }
+      } catch (error) {
+        if (getApiError(error)?.code !== PaymentErrorCode.AlreadyCanceled) {
+          throw error
+        }
       } finally {
         request.reset()
       }
+
+      return { type: 'cleared' }
     }
   }
 }
@@ -210,30 +238,30 @@ const runCheckout =
     dispatch: AppDispatch,
     getState: () => RootState,
   ): Promise<CheckoutResult> => {
-    const signal = command.type === 'restoring' ? command.signal : undefined
+    const isCreating = command.type === 'creating'
+    const isRestoring = command.type === 'restoring'
+    const signal = isRestoring ? command.signal : undefined
     signal?.throwIfAborted()
     const storedPaymentId = getCheckoutPaymentId()
 
-    if (command.type !== 'creating' && storedPaymentId !== command.paymentId) {
+    if (!isCreating && storedPaymentId !== command.paymentId) {
       return { type: 'stale' }
     }
 
     const currentPayment = getState().payment.payment
-
-    if (
-      command.type === 'restoring' &&
+    const canReusePayment =
+      isRestoring &&
       command.reuseExisting &&
-      currentPayment?.paymentId === command.paymentId &&
-      currentPayment.paymentToken
-    ) {
+      currentPayment?.paymentId === command.paymentId
+
+    if (canReusePayment && currentPayment.paymentToken) {
       return { type: 'ready', payment: currentPayment }
     }
 
     const operationId = crypto.randomUUID()
-    const clientIdempotencyKey =
-      command.type === 'creating'
-        ? getClientIdempotencyKey(command.payment)
-        : undefined
+    const clientIdempotencyKey = isCreating
+      ? getClientIdempotencyKey(command.payment)
+      : undefined
     dispatch(checkoutStarted({ operationId, phase: command.type }))
 
     let expectedPaymentId = storedPaymentId
@@ -242,10 +270,11 @@ const runCheckout =
         return false
       }
 
-      if (
-        command.type === 'creating' &&
+      const cartChanged =
+        isCreating &&
         !areCartItemsEqual(command.payment.items, readStoredCart())
-      ) {
+
+      if (cartChanged) {
         return false
       }
 
@@ -256,10 +285,13 @@ const runCheckout =
         return true
       }
 
+      if (sharedPaymentId !== expectedPaymentId) {
+        return false
+      }
+
       return (
-        sharedPaymentId === expectedPaymentId &&
-        (!clientIdempotencyKey ||
-          isCurrentClientIdempotencyKey(clientIdempotencyKey))
+        !clientIdempotencyKey ||
+        isCurrentClientIdempotencyKey(clientIdempotencyKey)
       )
     }
 
@@ -284,11 +316,12 @@ const runCheckout =
 
           break
         } catch (error) {
-          if (
-            command.type !== 'creating' ||
-            getApiError(error)?.code !== PaymentErrorCode.CheckoutInProgress ||
-            attempt >= checkoutRetryPolicy.maxAttempts
-          ) {
+          const canRetry =
+            isCreating &&
+            attempt < checkoutRetryPolicy.maxAttempts &&
+            getApiError(error)?.code === PaymentErrorCode.CheckoutInProgress
+
+          if (!canRetry) {
             throw error
           }
 
@@ -308,11 +341,10 @@ const runCheckout =
 
       signal?.throwIfAborted()
 
-      if (
-        !isCurrent(
-          result.type === 'ready' ? result.payment.paymentId : undefined,
-        )
-      ) {
+      const resolvedPaymentId =
+        result.type === 'ready' ? result.payment.paymentId : undefined
+
+      if (!isCurrent(resolvedPaymentId)) {
         return discardStaleResult()
       }
 
@@ -350,16 +382,9 @@ const runCheckout =
         return discardStaleResult()
       }
 
-      const status =
-        error && typeof error === 'object' && 'status' in error
-          ? error.status
-          : undefined
+      const status = getApiErrorStatus(error)
 
-      if (
-        command.type === 'restoring' &&
-        typeof status === 'number' &&
-        [401, 403, 404, 410].includes(status)
-      ) {
+      if (isRestoring && isCheckoutUnavailable(status)) {
         dispatch(resetCheckout())
 
         return { type: 'cleared' }
@@ -373,10 +398,7 @@ const runCheckout =
         code: HttpErrorCode.UnknownResponse,
       }
 
-      if (
-        command.type === 'creating' &&
-        failure.code === PaymentErrorCode.PriceConflict
-      ) {
+      if (isCreating && failure.code === PaymentErrorCode.PriceConflict) {
         await dispatch(refreshCartPrices())
 
         if (!isCurrent()) {
@@ -392,34 +414,96 @@ const runCheckout =
 
 export const startCheckout =
   (payment: PaymentIntentRequest) => async (dispatch: AppDispatch) => {
-    // Wrap the promise so the lock releases before the network request finishes.
-    // Identical in-flight creates can retry the same server idempotency key.
-    const selectCheckout = (): {
-      result: CheckoutResult | Promise<CheckoutResult>
-    } => {
-      const paymentId = getCheckoutPaymentId()
-
-      if (paymentId) {
-        return { result: { type: 'existing', paymentId } }
-      }
-
+    const createCheckout = (): CheckoutResult | Promise<CheckoutResult> => {
       const cartItems = readStoredCart()
 
       if (!areCartItemsEqual(payment.items, cartItems)) {
         dispatch(cartRestored(cartItems))
 
-        return { result: { type: 'stale' } }
+        return { type: 'stale' }
       }
 
-      return {
-        result: dispatch(runCheckout({ type: 'creating', payment })),
+      return dispatch(runCheckout({ type: 'creating', payment }))
+    }
+
+    const resumeCheckout = async (
+      paymentId: string,
+    ): Promise<CheckoutResult> => {
+      const existingCheckout = { type: 'existing', paymentId } as const
+      const cartMatchesRequest = () =>
+        areCartItemsEqual(payment.items, readStoredCart())
+      let order
+
+      try {
+        order = await readCheckoutOrder(dispatch, paymentId)
+      } catch (error) {
+        if (
+          getCheckoutPaymentId() === paymentId &&
+          isCheckoutUnavailable(getApiErrorStatus(error))
+        ) {
+          dispatch(resetCheckout())
+        }
+
+        throw error
       }
+
+      if (getCheckoutPaymentId() !== paymentId || !cartMatchesRequest()) {
+        return { type: 'stale' }
+      }
+
+      const orderMatchesRequest =
+        areCartItemsEqual(payment.items, order.items) &&
+        payment.expectedTotal === order.total
+
+      if (orderMatchesRequest) {
+        return existingCheckout
+      }
+
+      const existing = await dispatch(restoreCheckout(paymentId))
+
+      if (existing.type === 'cleared') {
+        return createCheckout()
+      }
+
+      if (existing.type !== 'ready') {
+        return existing
+      }
+
+      const { status } = existing
+
+      if (
+        isPaymentProcessingOrSuccessful(status) ||
+        status === 'requires_action'
+      ) {
+        return existingCheckout
+      }
+
+      if (!cartMatchesRequest()) {
+        return { type: 'stale' }
+      }
+
+      const canceled = await dispatch(
+        runCheckout({ type: 'canceling', paymentId }),
+      )
+
+      return canceled.type === 'cleared' ? createCheckout() : canceled
+    }
+
+    const selectCheckout = async () => {
+      const paymentId = getCheckoutPaymentId()
+
+      if (paymentId) {
+        // Keep the lock through replacement so a second tab cannot cancel the
+        // old intent and clear the new intent's cookie after it has been set.
+        return { result: await resumeCheckout(paymentId) }
+      }
+
+      // Identical initial creates share an idempotency key outside the lock.
+      return { result: createCheckout() }
     }
 
     // Without Web Locks, retain retries and shared identity on a best-effort basis.
-    const { result } = navigator.locks?.request
-      ? await navigator.locks.request('bookshop-checkout', selectCheckout)
-      : selectCheckout()
+    const { result } = await withCheckoutLock(selectCheckout)
 
     return result
   }
@@ -429,5 +513,39 @@ export const restoreCheckout = (
   options: { signal?: AbortSignal; reuseExisting?: boolean } = {},
 ) => runCheckout({ type: 'restoring', paymentId, ...options })
 
-export const cancelCheckout = (paymentId: string, onCanceled?: () => void) =>
-  runCheckout({ type: 'canceling', paymentId, onCanceled })
+export const cancelCheckout =
+  (paymentId: string, onCanceled?: () => void) => (dispatch: AppDispatch) =>
+    withCheckoutLock(() =>
+      dispatch(runCheckout({ type: 'canceling', paymentId, onCanceled })),
+    )
+
+export const completeCheckout =
+  (paymentId: string) =>
+  async (dispatch: AppDispatch, getState: () => RootState) => {
+    if (getCheckoutPaymentId() !== paymentId) {
+      return
+    }
+
+    const order = await readCheckoutOrder(dispatch, paymentId).catch(() => null)
+
+    if (!order) {
+      return
+    }
+
+    const finish = () => {
+      if (getCheckoutPaymentId() !== paymentId) {
+        return
+      }
+
+      const cartItems = readStoredCart()
+
+      if (!areCartItemsEqual(cartItems, getState().cart.cartItems)) {
+        dispatch(cartRestored(cartItems))
+      }
+
+      dispatch(cartItemsPurchased(order.items))
+      dispatch(resetCheckout())
+    }
+
+    await withCheckoutLock(finish)
+  }
