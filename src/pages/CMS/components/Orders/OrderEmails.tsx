@@ -14,7 +14,7 @@ import {
   type OrderEmailType,
   orderEmailTypes,
 } from '@/types'
-import { SpinnerIcon, XIcon } from '@/assets/svg'
+import { XIcon } from '@/assets/svg'
 import { Select } from '@/styles/form.styles'
 import {
   OutboxContainer,
@@ -144,9 +144,7 @@ export function OrderEmails({ paymentId }: { paymentId: string }) {
           type="button"
           $size="smMd"
           onClick={() => void refetch()}
-          disabled={isFetching}
-          aria-busy={isFetching}>
-          {isFetching && <SpinnerIcon height={22} aria-hidden="true" />}
+          loading={isFetching}>
           {t('common.actions.refresh')}
         </Button>
       </OutboxControls>

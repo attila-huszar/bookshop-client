@@ -8,11 +8,6 @@ export const Switcher = styled.div<{ $variant: 'menu' | 'icon' }>`
   gap: 0.25rem;
   padding: 0;
 
-  img {
-    flex-shrink: 0;
-    object-fit: contain;
-  }
-
   p {
     flex-basis: 100%;
     padding: ${({ $variant }) => ($variant === 'menu' ? '0.5rem 0.75rem' : '0')};
@@ -36,6 +31,12 @@ export const Switcher = styled.div<{ $variant: 'menu' | 'icon' }>`
         z-index: 1;
       }
     `}
+`
+
+export const FlagImage = styled.img`
+  flex-shrink: 0;
+  object-fit: contain;
+  visibility: hidden;
 `
 
 export const MenuLanguageButton = styled.button`

@@ -268,17 +268,10 @@ export function CheckoutForm({ children }: PropsWithChildren) {
         <CheckoutButton
           type="submit"
           disabled={isPaymentBusy || !canSubmit}
-          aria-busy={isLoading}
+          loading={isLoading}
           $shadow
           id="submit">
-          {isLoading ? (
-            <span className="payment-submit-status">
-              <span className="spinner" aria-hidden="true" />
-              {t('checkout.submittingPayment')}
-            </span>
-          ) : (
-            orderButtonLabel
-          )}
+          {isLoading ? t('checkout.paymentInProgress') : orderButtonLabel}
         </CheckoutButton>
         {hasCartChanged && <p role="status">{t('checkout.basketChanged')}</p>}
         <CheckoutActions>
@@ -294,11 +287,12 @@ export function CheckoutForm({ children }: PropsWithChildren) {
           <CheckoutButton
             type="button"
             onClick={() => void handleCancel()}
-            disabled={isPaymentBusy}
+            disabled={isLoading}
+            loading={isCanceling}
             $color="neutral"
             $textSize="md">
             {isCanceling
-              ? t('checkout.canceling')
+              ? t('checkout.cancelInProgress')
               : cancelError
                 ? t('checkout.cancelRetry')
                 : t('checkout.cancel')}

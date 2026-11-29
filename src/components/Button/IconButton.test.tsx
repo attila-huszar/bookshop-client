@@ -21,4 +21,24 @@ describe('IconButton', () => {
 
     expect(onClick).toHaveBeenCalledTimes(1)
   })
+
+  it('replaces its loading icon and keeps the accessible name', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    render(
+      <IconButton
+        onClick={onClick}
+        icon={<span aria-hidden="true">Delete icon</span>}
+        aria-label="Delete"
+        loading
+      />,
+    )
+    const button = screen.getByRole('button', { name: 'Delete' })
+
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(screen.queryByText('Delete icon')).not.toBeInTheDocument()
+    await user.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+  })
 })

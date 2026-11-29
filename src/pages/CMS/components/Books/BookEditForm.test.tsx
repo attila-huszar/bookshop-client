@@ -1,3 +1,4 @@
+import { toast } from 'react-hot-toast'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { act, render, screen, waitFor } from '@testing-library/react'
@@ -9,8 +10,11 @@ import { useAddBookMutation, useUpdateBookMutation } from '@/store/api/booksApi'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import { createAppStore } from '@/store/store'
 import { MAX_IMAGE_SIZE_BYTES } from '@/validation/fileSchemas'
+import { uiTiming } from '@/constants/time'
 import type { BookWithAuthorId } from '@/types'
 import { BookEditForm } from './BookEditForm'
+
+vi.unmock('react-hot-toast')
 
 vi.mock('@/api/cms', () => ({ uploadProductImage: vi.fn() }))
 
@@ -41,6 +45,8 @@ const book: BookWithAuthorId = {
 let store: ReturnType<typeof createAppStore>
 
 afterEach(() => {
+  vi.restoreAllMocks()
+  toast.removeAll()
   act(() => {
     store.dispatch(bookshopApi.util.resetApiState())
   })
@@ -137,6 +143,7 @@ describe('BookEditForm', () => {
   })
 
   it('blocks saving and further uploads until the uploaded URL is applied', async () => {
+    const showSuccess = vi.spyOn(toast, 'success')
     let completeUpload!: (value: { url: string }) => void
     const pendingUpload = new Promise<{ url: string }>((resolve) => {
       completeUpload = resolve
@@ -155,6 +162,7 @@ describe('BookEditForm', () => {
     expect(fileInput).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(updateBook).not.toHaveBeenCalled()
+    expect(showSuccess).not.toHaveBeenCalled()
 
     await act(async () => {
       completeUpload({ url: 'https://example.com/new-cover.webp' })
@@ -165,6 +173,10 @@ describe('BookEditForm', () => {
     expect(screen.getByPlaceholderText('Image URL')).toHaveValue(
       'https://example.com/new-cover.webp',
     )
+    expect(showSuccess).toHaveBeenCalledWith(
+      'Image uploaded successfully',
+      expect.objectContaining({ duration: uiTiming.toastDurationMs }),
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(() =>
       expect(updateBook).toHaveBeenCalledWith(
@@ -173,6 +185,33 @@ describe('BookEditForm', () => {
         }),
       ),
     )
+  })
+
+  it('dismisses the upload toast when the editor was closed before success', async () => {
+    const showLoading = vi.spyOn(toast, 'loading')
+    const showSuccess = vi.spyOn(toast, 'success')
+    const dismiss = vi.spyOn(toast, 'dismiss')
+    let completeUpload!: (value: { url: string }) => void
+    const pendingUpload = new Promise<{ url: string }>((resolve) => {
+      completeUpload = resolve
+    })
+    vi.mocked(uploadProductImage).mockReturnValueOnce(pendingUpload)
+    const { unmount } = renderExistingBook()
+
+    await userEvent.upload(
+      screen.getByLabelText('Upload Image'),
+      new File(['image'], 'cover.png', { type: 'image/png' }),
+    )
+    expect(showLoading).toHaveBeenCalledOnce()
+    unmount()
+
+    await act(async () => {
+      completeUpload({ url: 'https://example.com/new-cover.webp' })
+      await pendingUpload
+    })
+
+    expect(dismiss).toHaveBeenCalledWith(showLoading.mock.results[0]?.value)
+    expect(showSuccess).not.toHaveBeenCalled()
   })
 
   it.each([false, true])(

@@ -121,12 +121,12 @@ describe('country reference data', () => {
     renderCountries()
 
     const trigger = screen.getByRole('button', {
-      name: 'Country Loading countries…',
+      name: 'Country Loading countries',
     })
     expect(trigger).toHaveAttribute('aria-busy', 'true')
     await userEvent.click(trigger)
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading countries…')
+    expect(screen.getByRole('status')).toHaveTextContent('Loading countries')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     expect(screen.queryByText('No countries found')).not.toBeInTheDocument()
 

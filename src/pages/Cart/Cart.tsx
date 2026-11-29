@@ -34,7 +34,6 @@ import {
   imagePlaceholder,
   MinusIcon,
   PlusIcon,
-  SpinnerIcon,
 } from '@/assets/svg'
 import {
   Book,
@@ -304,7 +303,8 @@ export function Cart() {
           <Button
             onClick={() => void handleCheckout()}
             disabled={checkoutDisabled}
-            $icon={isCheckoutBusy ? <SpinnerIcon /> : <CartIcon />}
+            $icon={<CartIcon />}
+            loading={isCheckoutBusy}
             $shadow>
             {isCheckoutBusy ? t('cart.checkingOut') : t('checkout.title')}
           </Button>

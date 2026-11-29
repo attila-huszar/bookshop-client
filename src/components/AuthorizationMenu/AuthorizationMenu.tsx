@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Suspense, useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { GoogleOAuthProvider } from '@react-oauth/google'
@@ -8,6 +8,7 @@ import { googleLogin } from '@/store/thunks/auth'
 import { toast } from '@/components/AppToaster'
 import { GoogleSignIn } from '@/components/GoogleSignIn/GoogleSignIn'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
+import { useComponentLifetime } from '@/hooks/useComponentLifetime'
 import { getErrorMessage } from '@/helpers/errors'
 import { googleClientId } from '@/constants/envConfig'
 import {
@@ -23,59 +24,53 @@ export function AuthorizationMenu() {
     (state) => userSelector(state).userIsLoading,
   )
   const navigate = useNavigate()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const submitDisabled = isSessionLoading || isSubmitting
+  const [submission, setSubmission] =
+    useState<AuthSubmission['submission']>(null)
+  const submitDisabled = isSessionLoading || submission !== null
   const submissionLockRef = useRef(false)
-  const lifecycleRef = useRef<{ active: boolean }>(null)
-
-  useEffect(() => {
-    const lifecycle = { active: true }
-    lifecycleRef.current = lifecycle
-
-    return () => {
-      lifecycle.active = false
-    }
-  }, [])
+  const lifetimeRef = useComponentLifetime()
 
   const hasActiveSubmission = useCallback(() => submissionLockRef.current, [])
 
-  const runSubmission: AuthSubmission['runSubmission'] = async (submit) => {
-    const canSubmit =
-      lifecycleRef.current?.active &&
-      !isSessionLoading &&
-      !submissionLockRef.current
-
-    if (!canSubmit) {
+  const runSubmission: AuthSubmission['runSubmission'] = async (
+    source,
+    submit,
+  ) => {
+    if (
+      !lifetimeRef.current?.active ||
+      isSessionLoading ||
+      submissionLockRef.current
+    ) {
       return
     }
 
     submissionLockRef.current = true
-    setIsSubmitting(true)
+    setSubmission(source)
 
     try {
       await submit()
     } finally {
       submissionLockRef.current = false
 
-      if (lifecycleRef.current?.active) {
-        setIsSubmitting(false)
+      if (lifetimeRef.current?.active) {
+        setSubmission(null)
       }
     }
   }
 
   const handleGoogleSignIn = async (credential: string) => {
-    const lifecycle = lifecycleRef.current
+    const lifetime = lifetimeRef.current
 
-    await runSubmission(async () => {
+    await runSubmission('google', async () => {
       try {
         const { firstName } = await dispatch(googleLogin(credential)).unwrap()
 
-        if (lifecycle?.active) {
+        if (lifetime?.active) {
           toast.success(i18n.t('auth.welcome', { name: firstName }))
           void navigate(ROUTE.HOME, { replace: true })
         }
       } catch (error) {
-        if (lifecycle?.active) {
+        if (lifetime?.active) {
           toast.error(getErrorMessage(error, i18n.t('auth.loginError')))
         }
       }
@@ -83,8 +78,8 @@ export function AuthorizationMenu() {
   }
 
   const authSubmission: AuthSubmission = {
-    isSubmitting,
-    isSessionLoading,
+    submission,
+    submitDisabled,
     hasActiveSubmission,
     runSubmission,
   }

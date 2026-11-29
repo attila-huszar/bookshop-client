@@ -11,7 +11,6 @@ import { getErrorMessage } from '@/helpers/errors'
 import { formatDate } from '@/helpers/formatDate'
 import { orderCustomerUpdateSchema } from '@/validation/orderSchemas'
 import type { CmsOrderUpdate, Order } from '@/types'
-import { SpinnerIcon } from '@/assets/svg'
 import {
   AddressBlock,
   FormButtons,
@@ -342,8 +341,8 @@ export const OrderEditForm: FC<Props> = ({ editedItem, onClose, readOnly }) => {
                 <Button
                   type="submit"
                   $size="sm"
-                  disabled={!dirty || isSubmitting}>
-                  {isSubmitting && <SpinnerIcon height={22} />}
+                  disabled={!dirty}
+                  loading={isSubmitting}>
                   {t('common.actions.save')}
                 </Button>
               )}

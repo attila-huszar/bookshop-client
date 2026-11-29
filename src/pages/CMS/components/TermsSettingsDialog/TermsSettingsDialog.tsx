@@ -305,10 +305,11 @@ function TermsEditor({
             $color="var(--color-outline)"
             $outline
             disabled={unavailable || !canDelete}
+            loading={deletion.isLoading}
             onClick={() => void handleDelete()}
           />
-          <Button type="submit" disabled={unavailable}>
-            {t(isLoading ? 'termsEditor.saving' : 'termsEditor.publish')}
+          <Button type="submit" disabled={unavailable} loading={isLoading}>
+            {t(isLoading ? 'termsEditor.publishing' : 'termsEditor.publish')}
           </Button>
         </div>
       </DialogBody>

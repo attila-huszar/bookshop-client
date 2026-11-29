@@ -14,4 +14,4 @@ export type ButtonTypes = React.DetailedHTMLProps<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   HTMLButtonElement
 > &
-  StyleTypes
+  StyleTypes & { loading?: boolean }

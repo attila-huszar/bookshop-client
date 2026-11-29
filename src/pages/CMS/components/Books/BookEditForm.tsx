@@ -15,8 +15,9 @@ import { calculatePriceCents } from '@/helpers/pricing'
 import { IMAGE_ACCEPT, validateImageFile } from '@/validation/fileSchemas'
 import { bookSchema } from '@/validation/productSchemas'
 import { newBookPublishYear } from '@/constants/catalogue'
+import { uiTiming } from '@/constants/time'
 import type { BookCreate, BookWithAuthorId } from '@/types'
-import { SpinnerIcon, UploadIcon } from '@/assets/svg'
+import { UploadIcon } from '@/assets/svg'
 import {
   BookGenreRow,
   BookSettingsRow,
@@ -148,25 +149,30 @@ export const BookEditForm: FC<Props> = ({
 
     uploadInFlight.current = true
     setIsUploading(true)
-    toast.loading(t('cms.uploadingImage'), { id: uploadToastId })
 
     try {
-      const result = await uploadProductImage(formData)
+      await toast.promise(
+        async () => {
+          const { url } = await uploadProductImage(formData)
 
-      if (!mounted.current) {
-        toast.dismiss(uploadToastId)
-
-        return
-      }
-
-      await setFieldValue('imgUrl', result.url)
-      toast.success(i18n.t('cms.imageUploaded'), {
-        id: uploadToastId,
-      })
-    } catch (error) {
-      toast.error(getErrorMessage(error, i18n.t('cms.imageError')), {
-        id: uploadToastId,
-      })
+          if (mounted.current) {
+            await setFieldValue('imgUrl', url)
+          }
+        },
+        {
+          loading: t('cms.uploadingImage'),
+          success: () => (mounted.current ? i18n.t('cms.imageUploaded') : null),
+          error: (error: unknown) =>
+            getErrorMessage(error, i18n.t('cms.imageError')),
+        },
+        {
+          id: uploadToastId,
+          duration: uiTiming.toastDurationMs,
+          loading: { duration: Infinity },
+        },
+      )
+    } catch {
+      return
     } finally {
       uploadInFlight.current = false
 
@@ -382,8 +388,8 @@ export const BookEditForm: FC<Props> = ({
                   type="button"
                   onClick={handleProductImageClick}
                   title={t('cms.uploadImage')}
-                  icon={isUploading ? <SpinnerIcon /> : <UploadIcon />}
-                  aria-busy={isUploading}
+                  icon={<UploadIcon />}
+                  loading={isUploading}
                   $size="lg"
                 />
                 <input
@@ -429,10 +435,8 @@ export const BookEditForm: FC<Props> = ({
               <Button
                 type="submit"
                 $size="sm"
-                disabled={
-                  !dirty || isSubmitting || isUploading || authorsLoading
-                }>
-                {isSubmitting && <SpinnerIcon height={22} />}
+                disabled={!dirty || isUploading || authorsLoading}
+                loading={isSubmitting}>
                 {t('common.actions.save')}
               </Button>
             )}

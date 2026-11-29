@@ -13,6 +13,7 @@ import { useBreakpoints } from '@/hooks/useBreakpoints'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { getErrorMessage } from '@/helpers/errors'
+import { uiTiming } from '@/constants/time'
 import { UserRole } from '@/types'
 import {
   CMSIcon,
@@ -70,20 +71,29 @@ export function AccountMenu() {
     setIsLoggingOut(true)
 
     try {
-      await dispatch(logout()).unwrap()
-      setMenuOpen(false)
-      toast.success(
-        i18n.t('auth.loggedOut', { email: userData?.email ?? '' }),
-        { id: 'logout-success' },
+      await toast.promise(
+        () => dispatch(logout()).unwrap(),
+        {
+          loading: t('auth.loggingOut'),
+          success: () =>
+            i18n.t('auth.loggedOut', { email: userData?.email ?? '' }),
+          error: (error: unknown) =>
+            getErrorMessage(error, i18n.t('auth.logoutError')),
+        },
+        {
+          id: 'logout',
+          duration: uiTiming.toastDurationMs,
+          loading: { duration: Infinity },
+        },
       )
-      void navigate(ROUTE.HOME, { replace: true })
-    } catch (error) {
-      toast.error(getErrorMessage(error, i18n.t('auth.logoutError')), {
-        id: 'logout-error',
-      })
+    } catch {
+      return
     } finally {
       setIsLoggingOut(false)
     }
+
+    setMenuOpen(false)
+    void navigate(ROUTE.HOME, { replace: true })
   }
 
   if (!isAuthenticated || !userData) {
@@ -150,8 +160,9 @@ export function AccountMenu() {
           as="button"
           type="button"
           disabled={isLoggingOut}
+          aria-busy={isLoggingOut}
           onClick={() => void handleLogout()}>
-          <LogoutIcon height="1.5rem" />
+          <LogoutIcon height="1.5rem" aria-hidden="true" />
           <span>{t('auth.logout')}</span>
         </MenuItem>
       </li>

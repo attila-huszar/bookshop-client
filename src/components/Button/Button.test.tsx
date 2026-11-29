@@ -20,4 +20,30 @@ describe('Button', () => {
 
     expect(onClick).toHaveBeenCalledTimes(1)
   })
+
+  it('shows a decorative spinner in place of the action icon while loading', () => {
+    const { rerender } = render(
+      <Button $icon={<span>Action icon</span>} $iconPos="right" loading>
+        Save
+      </Button>,
+    )
+    const button = screen.getByRole('button', { name: 'Save' })
+
+    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('img', { hidden: true })).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    )
+    expect(screen.queryByText('Action icon')).not.toBeInTheDocument()
+
+    rerender(
+      <Button $icon={<span>Action icon</span>} $iconPos="right" loading={false}>
+        Save
+      </Button>,
+    )
+
+    expect(button).toBeEnabled()
+    expect(screen.getByText('Action icon')).toBeInTheDocument()
+  })
 })

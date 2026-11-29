@@ -18,8 +18,9 @@ import { useAppSelector } from '@/hooks/redux'
 import { getErrorMessage } from '@/helpers/errors'
 import { IMAGE_ACCEPT, validateImageFile } from '@/validation/fileSchemas'
 import { accountBasicSchema, addressSchema } from '@/validation/userSchemas'
+import { uiTiming } from '@/constants/time'
 import type { StripeAddress, UserProfileUpdate } from '@/types'
-import { EditIcon, SpinnerIcon } from '@/assets/svg'
+import { EditIcon } from '@/assets/svg'
 import {
   Address,
   AddressLine,
@@ -95,20 +96,23 @@ export function Account() {
 
     const formData = new FormData()
     formData.append('avatar', file)
-    void uploadAvatarFile(formData)
-  }
 
-  const uploadAvatarFile = async (formData: FormData) => {
-    toast.loading(t('account.uploadingAvatar'), { id: 'avatar-upload' })
-
-    try {
-      await updateAvatar(formData).unwrap()
-      toast.success(i18n.t('account.avatarUpdated'), { id: 'avatar-upload' })
-    } catch (error) {
-      toast.error(getErrorMessage(error, i18n.t('account.avatarError')), {
-        id: 'avatar-upload',
-      })
-    }
+    void toast
+      .promise(
+        () => updateAvatar(formData).unwrap(),
+        {
+          loading: t('account.uploadingAvatar'),
+          success: () => i18n.t('account.avatarUpdated'),
+          error: (error: unknown) =>
+            getErrorMessage(error, i18n.t('account.avatarError')),
+        },
+        {
+          id: 'avatar-upload',
+          duration: uiTiming.toastDurationMs,
+          loading: { duration: Infinity },
+        },
+      )
+      .catch(() => undefined)
   }
 
   const handlePasswordDialogOpen = () => {
@@ -138,6 +142,7 @@ export function Account() {
                   onClick={handleAvatarClick}
                   title={t('account.changeAvatar')}
                   disabled={userIsUpdating}
+                  aria-busy={avatarUpdate.isLoading}
                   $size={160}
                   $hoverControls
                 />
@@ -170,7 +175,7 @@ export function Account() {
                   validationSchema={accountBasicSchema}
                   onSubmit={handleUserInfoSubmit}
                   onReset={handleUserInfoReset}>
-                  {({ dirty }) => (
+                  {({ dirty, isSubmitting }) => (
                     <Form>
                       <GeneralLine>
                         <div>
@@ -225,8 +230,8 @@ export function Account() {
                           <Button
                             $size="sm"
                             type="submit"
-                            disabled={userIsUpdating || !dirty}>
-                            {userIsUpdating && <SpinnerIcon height={22} />}
+                            disabled={userIsUpdating || !dirty}
+                            loading={isSubmitting}>
                             {t('common.actions.save')}
                           </Button>
                         </ButtonWrapper>
@@ -259,7 +264,7 @@ export function Account() {
                 validationSchema={addressSchema}
                 onSubmit={handleAddressSubmit}
                 onReset={handleAddressReset}>
-                {({ dirty }) => (
+                {({ dirty, isSubmitting }) => (
                   <Form>
                     <AddressLine>
                       <div>
@@ -332,8 +337,8 @@ export function Account() {
                         <Button
                           $size="sm"
                           type="submit"
-                          disabled={userIsUpdating || !dirty}>
-                          {userIsUpdating && <SpinnerIcon height={22} />}
+                          disabled={userIsUpdating || !dirty}
+                          loading={isSubmitting}>
                           {t('common.actions.save')}
                         </Button>
                       </ButtonWrapper>

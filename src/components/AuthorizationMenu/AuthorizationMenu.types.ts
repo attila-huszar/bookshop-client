@@ -1,6 +1,11 @@
+type Submission = 'login' | 'register' | 'google'
+
 export type AuthSubmission = {
-  isSubmitting: boolean
-  isSessionLoading: boolean
+  submission: Submission | null
+  submitDisabled: boolean
   hasActiveSubmission: () => boolean
-  runSubmission: (submit: () => Promise<void>) => Promise<void>
+  runSubmission: (
+    source: Submission,
+    submit: () => Promise<void>,
+  ) => Promise<void>
 }

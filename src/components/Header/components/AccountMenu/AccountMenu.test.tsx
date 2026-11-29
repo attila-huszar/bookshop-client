@@ -2,11 +2,21 @@ import { toast } from 'react-hot-toast'
 import { useNavigate } from 'react-router'
 import { i18n } from '@/i18n'
 import { Providers } from '@/testUtils'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { vi } from 'vitest'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
+import { uiTiming } from '@/constants/time'
 import { AccountMenu } from './AccountMenu'
+
+vi.unmock('react-hot-toast')
 
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
@@ -38,6 +48,7 @@ describe('AccountMenu component', () => {
         avatar: 'avatar_url',
       },
     })
+    vi.spyOn(toast, 'loading').mockImplementation(() => '')
     vi.spyOn(toast, 'success').mockImplementation(() => '')
     vi.spyOn(toast, 'error').mockImplementation(() => '')
   })
@@ -66,27 +77,29 @@ describe('AccountMenu component', () => {
       await userEvent.click(screen.getByTitle('July'))
       const english = screen.getByRole('button', { name: 'Switch to Magyar' })
       expect(english).toHaveTextContent('English')
-      expect(within(english).getByAltText('')).toHaveAttribute(
-        'src',
-        'https://flagcdn.com/gb.svg',
-      )
+      const englishFlag = within(english).getByAltText('')
+      expect(englishFlag).toHaveAttribute('src', 'https://flagcdn.com/gb.svg')
+      expect(englishFlag).not.toBeVisible()
+      fireEvent.load(englishFlag)
+      expect(englishFlag).toBeVisible()
       await userEvent.click(english)
 
       const hungarian = screen.getByRole('button', { name: 'Váltás: English' })
       expect(hungarian).toHaveTextContent('Magyar')
-      expect(within(hungarian).getByAltText('')).toHaveAttribute(
-        'src',
-        'https://flagcdn.com/hu.svg',
-      )
+      const hungarianFlag = within(hungarian).getByAltText('')
+      expect(hungarianFlag).toHaveAttribute('src', 'https://flagcdn.com/hu.svg')
+      expect(hungarianFlag).not.toBeVisible()
       expect(localStorage.getItem('language')).toBe('hu')
       expect(document.documentElement.lang).toBe('hu')
       await userEvent.click(hungarian)
 
       expect(document.documentElement.lang).toBe('en')
       expect(localStorage.getItem('language')).toBe('en')
-      expect(
-        screen.getByRole('button', { name: 'Switch to Magyar' }),
-      ).toHaveTextContent('English')
+      const englishAgain = screen.getByRole('button', {
+        name: 'Switch to Magyar',
+      })
+      expect(englishAgain).toHaveTextContent('English')
+      expect(within(englishAgain).getByAltText('')).not.toBeVisible()
       expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument()
     },
   )
@@ -117,17 +130,17 @@ describe('AccountMenu component', () => {
       expect(
         screen.queryByRole('button', { name: 'Magyar' }),
       ).not.toBeInTheDocument()
-      expect(within(languageButton).getByAltText('')).toHaveAttribute(
-        'src',
-        'https://flagcdn.com/gb.svg',
-      )
+      const englishFlag = within(languageButton).getByAltText('')
+      expect(englishFlag).toHaveAttribute('src', 'https://flagcdn.com/gb.svg')
+      expect(englishFlag).not.toBeVisible()
+      fireEvent.load(englishFlag)
+      expect(englishFlag).toBeVisible()
       await userEvent.click(languageButton)
 
       const hungarian = screen.getByRole('button', { name: 'Váltás: English' })
-      expect(within(hungarian).getByAltText('')).toHaveAttribute(
-        'src',
-        'https://flagcdn.com/hu.svg',
-      )
+      const hungarianFlag = within(hungarian).getByAltText('')
+      expect(hungarianFlag).toHaveAttribute('src', 'https://flagcdn.com/hu.svg')
+      expect(hungarianFlag).not.toBeVisible()
       expect(localStorage.getItem('language')).toBe('hu')
       await userEvent.click(hungarian)
       expect(localStorage.getItem('language')).toBe('en')
@@ -146,7 +159,7 @@ describe('AccountMenu component', () => {
     expect(mockDispatch).toHaveBeenCalled()
     expect(toast.success).toHaveBeenCalledWith(
       'july@test.com successfully logged out',
-      { id: 'logout-success' },
+      expect.objectContaining({ id: 'logout' }),
     )
   })
 
@@ -166,7 +179,14 @@ describe('AccountMenu component', () => {
       mockDispatch.mockReturnValueOnce({ unwrap: () => pending })
       render(<AccountMenu />, { wrapper: Providers })
       await userEvent.click(screen.getByTitle('July'))
-      await userEvent.click(screen.getByRole('button', { name: 'Logout' }))
+      const logoutButton = screen.getByRole('button', { name: 'Logout' })
+      await userEvent.click(logoutButton)
+      expect(logoutButton).toBeDisabled()
+      expect(toast.loading).toHaveBeenCalledExactlyOnceWith(
+        i18n.t('auth.loggingOut'),
+        expect.objectContaining({ id: 'logout', duration: Infinity }),
+      )
+
       await act(() => i18n.changeLanguage('hu'))
       await act(async () => {
         finish()
@@ -178,9 +198,13 @@ describe('AccountMenu component', () => {
         outcome === 'success'
           ? i18n.t('auth.loggedOut', { email: 'july@test.com' })
           : i18n.t('auth.logoutError')
-      expect(notification).toHaveBeenCalledWith(message, {
-        id: outcome === 'success' ? 'logout-success' : 'logout-error',
-      })
+      expect(notification).toHaveBeenCalledWith(
+        message,
+        expect.objectContaining({
+          id: 'logout',
+          duration: uiTiming.toastDurationMs,
+        }),
+      )
 
       expect(mockDispatch).toHaveBeenCalledOnce()
     },
@@ -203,7 +227,7 @@ describe('AccountMenu component', () => {
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
         'The request timed out. Please try again.',
-        { id: 'logout-error' },
+        expect.objectContaining({ id: 'logout' }),
       )
     })
     expect(mockNavigate).not.toHaveBeenCalled()

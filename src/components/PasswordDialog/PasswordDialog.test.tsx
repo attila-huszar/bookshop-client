@@ -36,21 +36,20 @@ describe('PasswordDialog', () => {
 
     renderPasswordDialog(email)
 
-    const dialog: HTMLDialogElement = screen.getByRole('dialog')
+    const dialog: HTMLDialogElement = screen.getByRole('dialog', {
+      name: 'Change Password',
+    })
     expect(dialog.open).toBe(true)
 
     await userEvent.type(
-      screen.getByPlaceholderText('Current Password'),
+      screen.getByLabelText('Current Password'),
       'OldPass123!',
     )
 
-    await userEvent.type(
-      screen.getByPlaceholderText('New Password'),
-      'NewPass456!',
-    )
+    await userEvent.type(screen.getByLabelText('New Password'), 'NewPass456!')
 
     await userEvent.type(
-      screen.getByPlaceholderText('Confirm New Password'),
+      screen.getByLabelText('Confirm New Password'),
       'NewPass456!',
     )
 

@@ -12,7 +12,6 @@ import { getErrorMessage } from '@/helpers/errors'
 import { formatDate } from '@/helpers/formatDate'
 import { authorSchema } from '@/validation/productSchemas'
 import type { Author, AuthorCreate } from '@/types'
-import { SpinnerIcon } from '@/assets/svg'
 import { FormButtons, FullRow, MetadataBlock, Row } from '../../styles'
 
 const initialAuthorValues: AuthorCreate = {
@@ -180,8 +179,8 @@ export const AuthorEditForm: FC<Props> = ({
               <Button
                 type="submit"
                 $size="sm"
-                disabled={!dirty || isSubmitting}>
-                {isSubmitting && <SpinnerIcon height={22} />}
+                disabled={!dirty}
+                loading={isSubmitting}>
                 {t('common.actions.save')}
               </Button>
             )}

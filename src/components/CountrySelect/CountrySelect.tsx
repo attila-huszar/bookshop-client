@@ -5,7 +5,7 @@ import { useCountryCodesQuery } from '@/store/api/usersApi'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { getFlagUrl } from '@/helpers/getFlagUrl'
 import { uiTiming } from '@/constants/time'
-import { ChevronDownIcon } from '@/assets/svg'
+import { ChevronDownIcon, SpinnerIcon } from '@/assets/svg'
 import { ErrorMessage, InputWrapper } from '@/styles/form.styles'
 import {
   CountryFlag,
@@ -228,15 +228,19 @@ export function CountrySelect({
             }
           }}>
           <span>
-            {hasSelection && !isLoading && (
-              <CountryFlag
-                src={getFlagUrl(selectedCountry)}
-                alt=""
-                loading="lazy"
-              />
+            {isLoading ? (
+              <SpinnerIcon width={24} height={18} aria-hidden="true" />
+            ) : (
+              hasSelection && (
+                <CountryFlag
+                  src={getFlagUrl(selectedCountry)}
+                  alt=""
+                  loading="lazy"
+                />
+              )
             )}
             <CountryName id={valueId}>
-              {isLoading ? t('country.loading') : countryName}
+              {isLoading ? t('country.loadingOptions') : countryName}
             </CountryName>
           </span>
           <ChevronDownIcon aria-hidden="true" />
@@ -280,7 +284,7 @@ export function CountrySelect({
             )}
             {isLoading ? (
               <DropdownStatus role="status">
-                {t('country.loading')}
+                {t('country.loadingOptions')}
               </DropdownStatus>
             ) : isError ? (
               <DropdownStatus role="alert">{t('country.error')}</DropdownStatus>
