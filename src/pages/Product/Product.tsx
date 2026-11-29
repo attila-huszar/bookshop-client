@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearchParams } from 'react-router'
 import { skipToken } from '@reduxjs/toolkit/query'
@@ -12,7 +11,6 @@ import { Price } from '@/components/Price'
 import { Recommended } from '@/components/Recommended'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useBreakpoints } from '@/hooks/useBreakpoints'
-import { scrollToTop } from '@/helpers/scrollToTop'
 import { CacheTime } from '@/constants/time'
 import type { Book } from '@/types'
 import { CartAddIcon, ChevronLeftIcon, imagePlaceholder } from '@/assets/svg'
@@ -46,10 +44,6 @@ function Product() {
   const isBookInCart = useAppSelector((state) =>
     state.cart.cartItems.some((item) => item.id === book?.id),
   )
-
-  useEffect(() => {
-    scrollToTop()
-  }, [])
 
   const handleCartAction = (book: Book) => {
     if (isBookInCart) {

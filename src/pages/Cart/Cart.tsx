@@ -22,7 +22,6 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { enforceMinMax } from '@/helpers/enforceMinMax'
 import { getErrorMessage } from '@/helpers/errors'
 import { calculatePriceCents } from '@/helpers/pricing'
-import { scrollToTop } from '@/helpers/scrollToTop'
 import {
   defaultCurrencySymbol,
   maxItemQuantity,
@@ -79,7 +78,6 @@ export function Cart() {
   useEffect(() => {
     const lifecycle = { active: true }
     lifecycleRef.current = lifecycle
-    scrollToTop()
 
     return () => {
       lifecycle.active = false

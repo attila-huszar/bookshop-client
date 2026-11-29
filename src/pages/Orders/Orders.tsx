@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { i18n } from '@/i18n'
 import { useUserOrdersQuery } from '@/store/api/ordersApi'
@@ -34,6 +35,7 @@ const formatTotal = (amount: number, currency: string) => {
 export function Orders() {
   const { t } = useTranslation()
   const dispatch = useAppDispatch()
+  const resultsRef = useRef<HTMLHeadingElement>(null)
   const { currentPage: selectedPage, itemsPerPage } = useAppSelector(
     (state) => state.orders,
   )
@@ -71,7 +73,7 @@ export function Orders() {
 
   return (
     <StyledOrders>
-      <h2>
+      <h2 ref={resultsRef} tabIndex={-1}>
         {userData?.firstName
           ? t('orders.namedTitle', { name: userData.firstName })
           : t('orders.yourTitle')}
@@ -147,6 +149,7 @@ export function Orders() {
           total={sortedOrders.length}
           currentPage={currentPage}
           itemsPerPage={itemsPerPage}
+          resultsRef={resultsRef}
           onPageChange={(page) => dispatch(setOrdersCurrentPage(page))}
         />
       )}

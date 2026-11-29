@@ -23,6 +23,10 @@ export const StyledProducts = styled.div`
   `}
 `
 
+export const ProductsResults = styled.section`
+  scroll-margin-block-start: var(--storefront-header-height);
+`
+
 export const ProductsGrid = styled.div`
   display: flex;
   flex-wrap: wrap;

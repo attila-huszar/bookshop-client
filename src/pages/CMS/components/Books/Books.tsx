@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useOutletContext } from 'react-router'
 import { useCmsAuthorsQuery } from '@/store/api/authorsApi'
@@ -19,6 +19,7 @@ import {
 export const Books = () => {
   const { t } = useTranslation()
   const captionId = useId()
+  const resultsRef = useRef<HTMLDivElement>(null)
 
   const {
     data: books = [],
@@ -68,7 +69,7 @@ export const Books = () => {
 
   return (
     <>
-      <StyledTable aria-labelledby={captionId}>
+      <StyledTable ref={resultsRef} aria-labelledby={captionId}>
         <table>
           <caption id={captionId}>
             {t('cms.entities.book', { count: 2 })}
@@ -206,6 +207,7 @@ export const Books = () => {
         total={books.length}
         currentPage={currentPage}
         itemsPerPage={itemsPerPage}
+        resultsRef={resultsRef}
         onPageChange={onPageChange}
       />
     </>

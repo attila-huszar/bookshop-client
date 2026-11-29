@@ -10,7 +10,7 @@ export const StyledCMS = styled.section`
   margin: 0 auto;
 `
 
-export const MainContainer = styled.div`
+export const MainContainer = styled.main`
   display: flex;
   flex-direction: column;
   flex: 1;

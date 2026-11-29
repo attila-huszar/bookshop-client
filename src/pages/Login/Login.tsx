@@ -12,7 +12,6 @@ import { ForgotPassword } from '@/components/ForgotPassword'
 import { FormikField } from '@/components/FormikField'
 import { useAppDispatch } from '@/hooks/redux'
 import { getErrorMessage } from '@/helpers/errors'
-import { scrollToTop } from '@/helpers/scrollToTop'
 import { loginSchema } from '@/validation/userSchemas'
 import { loginInitialValues } from '@/constants/defaultValues'
 import type { LoginRequest } from '@/types'
@@ -33,7 +32,6 @@ export function Login() {
   useEffect(() => {
     const lifecycle = { active: true }
     lifecycleRef.current = lifecycle
-    scrollToTop()
 
     return () => {
       lifecycle.active = false

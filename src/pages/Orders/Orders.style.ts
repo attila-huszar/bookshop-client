@@ -6,6 +6,7 @@ export const StyledOrders = styled.div`
 
   > h2 {
     margin-bottom: 2rem;
+    scroll-margin-block-start: var(--storefront-header-height);
   }
 
   ${media.down('sm')`
