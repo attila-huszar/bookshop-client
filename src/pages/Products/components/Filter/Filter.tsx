@@ -344,9 +344,7 @@ export function Filter({ onMobileClose }: FilterProps) {
                 <CustomButton type="reset" $color="neutral" $inverted>
                   {t('common.actions.reset')}
                 </CustomButton>
-                <CustomButton type="submit">
-                  {t('common.actions.submit')}
-                </CustomButton>
+                <CustomButton type="submit">{t('filters.apply')}</CustomButton>
               </ButtonWrapper>
             </Form>
           </Formik>

@@ -60,7 +60,7 @@ describe('Filter', () => {
     expect(
       screen.getByRole('spinbutton', { name: 'Maximum price' }),
     ).toBeVisible()
-    expect(screen.getByRole('button', { name: /submit/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /reset/i })).toBeInTheDocument()
   })
 
@@ -80,7 +80,7 @@ describe('Filter', () => {
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /submit/i }),
+      screen.queryByRole('button', { name: 'Apply' }),
     ).not.toBeInTheDocument()
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
 
@@ -95,7 +95,7 @@ describe('Filter', () => {
     })
 
     expect(
-      await screen.findByRole('button', { name: /submit/i }),
+      await screen.findByRole('button', { name: 'Apply' }),
     ).toBeInTheDocument()
     expect(publicApi.baseRequest).toHaveBeenCalledOnce()
   })
@@ -115,7 +115,7 @@ describe('Filter', () => {
     expect(starButton).toHaveAttribute('aria-pressed', 'true')
     expect(booksQueryArgs(store.getState()).criteria).toBeUndefined()
 
-    await userEvent.click(screen.getByRole('button', { name: /submit/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
 
     await waitFor(() => {
       expect(booksQueryArgs(store.getState())).toEqual({

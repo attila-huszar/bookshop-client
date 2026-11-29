@@ -47,6 +47,7 @@ export const FilterDialogHeader = styled.div`
 
 export const FilterOptions = styled.div`
   width: 12rem;
+  hyphens: auto;
   user-select: none;
 
   ${media.down('sm')`
@@ -66,7 +67,7 @@ export const FilterOptions = styled.div`
     font-size: 0.875rem;
   }
 
-  span {
+  .rc-slider-mark-text {
     font-weight: 700;
     white-space: pre;
   }
@@ -86,7 +87,6 @@ export const GenreCheckBoxes = styled.div`
   label {
     margin-right: 0.375rem;
     font-size: 0.75rem;
-    hyphens: auto;
   }
 
   input {
@@ -137,17 +137,20 @@ export const Rating = styled.div`
 
 export const ButtonWrapper = styled.div`
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 `
 
 export const CustomButton = styled(StyledButton)`
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 1.5rem;
-  padding-block: 0.125em;
+  padding: 0.125em 0.375rem;
   width: auto;
   font-size: 0.75rem;
+  text-wrap: wrap;
+  overflow-wrap: break-word;
 `
 
 export const ClearSelectionButton = styled(CustomButton)`

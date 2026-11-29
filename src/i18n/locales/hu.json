@@ -146,6 +146,7 @@
   },
   "filters": {
     "title": "Szűrők",
+    "apply": "Alkalmazás",
     "open": "Szűrők megnyitása",
     "close": "Szűrők bezárása",
     "minimumPrice": "Legalacsonyabb ár",
