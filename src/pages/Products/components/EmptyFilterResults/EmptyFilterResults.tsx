@@ -34,7 +34,7 @@ export function EmptyFilterResults() {
       <p>{t('filters.empty')}</p>
       <p>{t('filters.adjust')}</p>
       <Button onClick={handleFormReset} $shadow>
-        {t('filters.reset')}
+        {t('common.actions.clearAllFilters')}
       </Button>
     </StyledEmptyFilterResults>
   )

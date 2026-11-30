@@ -71,7 +71,9 @@ beforeEach(async () => {
       ...order,
       id: 2,
       paymentId: 'pi_test_extra',
-      firstName: 'Reader Two',
+      firstName: 'Ágnes',
+      lastName: 'Nagy',
+      email: 'agnes@example.com',
       total: 2,
     },
     {
@@ -154,12 +156,22 @@ const visibleOrderIds = () =>
       Number(checkbox.getAttribute('aria-label')?.split('#')[1]),
     )
 
+async function openColumnControl(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+) {
+  await user.click(screen.getByRole('button', { name }))
+
+  return screen.getByRole('dialog', { name })
+}
+
 describe('CMS order sorting', () => {
   it('sorts from the headers and announces the active order', async () => {
     const user = userEvent.setup()
     renderOrders()
 
     const createdAt = screen.getByRole('columnheader', { name: 'Created At' })
+    const id = screen.getByRole('columnheader', { name: 'ID' })
     const total = screen.getByRole('columnheader', { name: 'Total' })
     const paymentStatus = screen.getByRole('columnheader', {
       name: 'Payment Status',
@@ -184,22 +196,33 @@ describe('CMS order sorting', () => {
     expect(visibleOrderIds()).toEqual([3, 1, 2])
     expect(total).toHaveAttribute('aria-sort', 'descending')
 
-    await user.click(within(paymentStatus).getByRole('button'))
-    expect(visibleOrderIds()).toEqual([3, 2, 1])
-    expect(paymentStatus).toHaveAttribute('aria-sort', 'ascending')
+    expect(paymentStatus).not.toHaveAttribute('aria-sort')
+    expect(
+      within(paymentStatus).getByRole('button', {
+        name: 'Filter Payment Status',
+      }),
+    ).toBeInTheDocument()
+    await user.click(within(id).getByRole('button'))
+    expect(visibleOrderIds()).toEqual([1, 2, 3])
+    expect(id).toHaveAttribute('aria-sort', 'ascending')
     expect(total).not.toHaveAttribute('aria-sort')
+
+    await user.click(within(id).getByRole('button'))
+    expect(visibleOrderIds()).toEqual([3, 2, 1])
+    expect(id).toHaveAttribute('aria-sort', 'descending')
 
     await user.click(within(createdAt).getByRole('button'))
     expect(visibleOrderIds()).toEqual([2, 1, 3])
     expect(createdAt).toHaveAttribute('aria-sort', 'ascending')
   })
 
-  it('sorts across pages and returns to page one without reordering cached orders', async () => {
+  it('sorts and searches across pages without changing cached orders', async () => {
     const user = userEvent.setup()
     cmsOrders = Array.from({ length: 12 }, (_, index) => ({
       ...order,
       id: index + 1,
       total: index + 1,
+      email: `reader${index + 1}@example.com`,
     }))
     await store.dispatch(
       ordersApi.util.upsertQueryData('cmsOrders', undefined, cmsOrders),
@@ -217,6 +240,93 @@ describe('CMS order sorting', () => {
     expect(
       ordersApi.endpoints.cmsOrders.select()(store.getState()).data,
     ).toEqual(cmsOrders)
+
+    act(() => {
+      store.dispatch(setCmsCurrentPage({ tab: CmsTab.Orders, page: 2 }))
+    })
+    const email = await openColumnControl(user, 'Search Email')
+    const search = within(email).getByRole('searchbox', {
+      name: 'Search Email',
+    })
+    await user.type(search, 'READER12@EXAMPLE.COM')
+    expect(visibleOrderIds()).toEqual([12])
+    expect(store.getState().cms.currentPages[CmsTab.Orders]).toBe(1)
+  })
+})
+
+describe('CMS order filters', () => {
+  it('combines selected payment statuses and searches the chosen columns', async () => {
+    const user = userEvent.setup()
+    renderOrders()
+
+    const statuses = await openColumnControl(user, 'Filter Payment Status')
+    const succeeded = within(statuses).getByRole('checkbox', {
+      name: 'Succeeded',
+    })
+    const processing = within(statuses).getByRole('checkbox', {
+      name: 'Processing',
+    })
+    const clearAll = within(statuses).getByRole('button', {
+      name: 'Clear all filters',
+    })
+    expect(clearAll).toBeDisabled()
+
+    await user.click(succeeded)
+    expect(visibleOrderIds()).toEqual([2, 1])
+    await user.click(processing)
+    expect(visibleOrderIds()).toEqual([3, 2, 1])
+    expect(succeeded).toBeChecked()
+    expect(processing).toBeChecked()
+    await user.click(within(statuses).getByRole('button', { name: 'Close' }))
+    expect(
+      screen.getByRole('button', { name: 'Filter Payment Status' }),
+    ).toHaveFocus()
+
+    const name = await openColumnControl(user, 'Search Name')
+    await user.type(within(name).getByRole('searchbox'), 'NAGY AGNES')
+    expect(visibleOrderIds()).toEqual([2])
+    await user.keyboard('{Escape}')
+    expect(name).not.toBeVisible()
+    expect(visibleOrderIds()).toEqual([2])
+    expect(screen.getByRole('button', { name: 'Search Name' })).toHaveFocus()
+
+    const paymentId = await openColumnControl(user, 'Search Payment ID')
+    await user.type(within(paymentId).getByRole('searchbox'), 'PI_TEST_EXTRA')
+    expect(visibleOrderIds()).toEqual([2])
+    await user.click(within(paymentId).getByRole('button', { name: 'Close' }))
+
+    const email = await openColumnControl(user, 'Search Email')
+    const emailSearch = within(email).getByRole('searchbox')
+    await user.type(emailSearch, 'PI_TEST_EXTRA')
+    expect(
+      screen.getByText('No orders match your filters.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeDisabled()
+    await user.click(within(email).getByRole('button', { name: 'Clear' }))
+    expect(visibleOrderIds()).toEqual([2])
+    expect(screen.getByRole('checkbox', { name: 'Select all' })).toBeEnabled()
+    expect(emailSearch).toHaveValue('')
+    expect(emailSearch).toHaveFocus()
+    expect(
+      within(email).queryByRole('button', { name: 'Clear' }),
+    ).not.toBeInTheDocument()
+
+    await user.type(emailSearch, 'PI_TEST_EXTRA')
+    await user.keyboard('{Escape}')
+    const statusTrigger = screen.getByRole('button', {
+      name: 'Filter Payment Status',
+    })
+    await user.click(statusTrigger)
+    await user.click(clearAll)
+
+    expect(visibleOrderIds()).toEqual([3, 2, 1])
+    expect(statuses).not.toBeVisible()
+    expect(statusTrigger).toHaveFocus()
+
+    await user.click(statusTrigger)
+    expect(succeeded).not.toBeChecked()
+    expect(processing).not.toBeChecked()
+    expect(clearAll).toBeDisabled()
   })
 })
 

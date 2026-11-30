@@ -16,6 +16,7 @@
       "retry": "Újrapróbálkozás",
       "reloadPage": "Oldal újratöltése",
       "clear": "Törlés",
+      "clearAllFilters": "Összes szűrő törlése",
       "previous": "Előző",
       "next": "Következő",
       "ok": "Rendben",
@@ -161,8 +162,7 @@
     "fullPrice": "Teljes árú könyvek",
     "noResults": "nincs találat",
     "empty": "A megadott szűrési feltételeknek egyetlen találat sem felel meg.",
-    "adjust": "Módosítsa a szűrőket, vagy keressen újra.",
-    "reset": "Szűrők alaphelyzetbe állítása"
+    "adjust": "Módosítsa a szűrőket, vagy keressen újra."
   },
   "pagination": {
     "first": "Első oldal",
@@ -358,6 +358,9 @@
     "ordersError": "A rendelések betöltése nem sikerült.",
     "ordersEmpty": "Nem találhatók rendelések.",
     "ordersRemovedEmpty": "Nem találhatók eltávolított rendelések.",
+    "searchColumn": "Keresés ebben az oszlopban: {{column}}",
+    "filterColumn": "Szűrés ebben az oszlopban: {{column}}",
+    "ordersNoMatches": "Egyetlen rendelés sem felel meg a szűrőknek.",
     "sort": {
       "announcement": "Rendezve: {{column}}, {{direction}} sorrendben.",
       "ascending": "növekvő",

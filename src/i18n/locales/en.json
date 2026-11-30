@@ -16,6 +16,7 @@
       "retry": "Try again",
       "reloadPage": "Reload Page",
       "clear": "Clear",
+      "clearAllFilters": "Clear all filters",
       "previous": "Previous",
       "next": "Next",
       "ok": "OK",
@@ -161,8 +162,7 @@
     "fullPrice": "Full Price Books",
     "noResults": "no results",
     "empty": "Sorry, no results match your filter criteria.",
-    "adjust": "Please try adjusting your filters or searching again.",
-    "reset": "Reset Filters"
+    "adjust": "Please try adjusting your filters or searching again."
   },
   "pagination": {
     "first": "First Page",
@@ -358,6 +358,9 @@
     "ordersError": "Error loading orders",
     "ordersEmpty": "No orders found",
     "ordersRemovedEmpty": "No deleted orders found",
+    "searchColumn": "Search {{column}}",
+    "filterColumn": "Filter {{column}}",
+    "ordersNoMatches": "No orders match your filters.",
     "sort": {
       "announcement": "Sorted by {{column}}, {{direction}}.",
       "ascending": "ascending",

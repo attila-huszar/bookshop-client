@@ -1,6 +1,7 @@
 import * as Yup from 'yup'
 import { i18n } from '@/i18n'
 import { maxItemQuantity } from '@/constants/defaultValues'
+import { paymentIntentStatuses } from '@/constants/payment'
 import { validationLimits } from '@/constants/validation'
 import {
   emailSchema,
@@ -67,17 +68,7 @@ export const orderSchema = Yup.object().shape({
   currency: Yup.string()
     .matches(/^[A-Za-z]{3}$/)
     .required(),
-  paymentStatus: Yup.string()
-    .oneOf([
-      'requires_payment_method',
-      'requires_confirmation',
-      'requires_action',
-      'processing',
-      'requires_capture',
-      'canceled',
-      'succeeded',
-    ])
-    .required(),
+  paymentStatus: Yup.string().oneOf(paymentIntentStatuses).required(),
 })
 
 export const orderCustomerUpdateSchema = orderSchema.pick([

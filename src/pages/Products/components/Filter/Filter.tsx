@@ -342,7 +342,7 @@ export function Filter({ onMobileClose }: FilterProps) {
               </Accordion>
               <ButtonWrapper>
                 <CustomButton type="reset" $color="neutral" $inverted>
-                  {t('common.actions.reset')}
+                  {t('common.actions.clearAllFilters')}
                 </CustomButton>
                 <CustomButton type="submit">{t('filters.apply')}</CustomButton>
               </ButtonWrapper>

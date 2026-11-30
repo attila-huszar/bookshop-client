@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import ky from 'ky'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -54,6 +54,9 @@ describe('catalogue query subscriptions', () => {
       </Provider>,
     )
 
+  const catalogueResults = () =>
+    within(screen.getByRole('region', { name: 'Shop' }))
+
   it('shows loading until an empty response confirms there are no matches', async () => {
     let completeRequest!: (response: Response) => void
     const response = new Promise<Response>((resolve) => {
@@ -70,7 +73,7 @@ describe('catalogue query subscriptions', () => {
 
     expect(screen.getByText('Loading books')).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Reset Filters' }),
+      catalogueResults().queryByRole('button', { name: 'Clear all filters' }),
     ).not.toBeInTheDocument()
 
     act(() => {
@@ -85,7 +88,9 @@ describe('catalogue query subscriptions', () => {
     })
 
     expect(
-      await screen.findByRole('button', { name: 'Reset Filters' }),
+      await catalogueResults().findByRole('button', {
+        name: 'Clear all filters',
+      }),
     ).toBeInTheDocument()
     expect(screen.queryByText('Loading books')).not.toBeInTheDocument()
   })
@@ -135,7 +140,7 @@ describe('catalogue query subscriptions', () => {
     expect(screen.getByText('Cached book')).toBeInTheDocument()
     expect(screen.queryByText('Loading books')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Reset Filters' }),
+      catalogueResults().queryByRole('button', { name: 'Clear all filters' }),
     ).not.toBeInTheDocument()
 
     await act(async () => {
@@ -201,7 +206,7 @@ describe('catalogue query subscriptions', () => {
     expect(screen.getByText('Loading books')).toBeInTheDocument()
     expect(screen.queryByText('Page 1 book')).not.toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Reset Filters' }),
+      catalogueResults().queryByRole('button', { name: 'Clear all filters' }),
     ).not.toBeInTheDocument()
 
     act(() => {

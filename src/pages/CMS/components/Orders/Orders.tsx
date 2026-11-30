@@ -6,35 +6,30 @@ import { Alert } from '@/components/Alert'
 import { IconButton } from '@/components/Button'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
-import { useCmsPagination } from '@/hooks/useCmsPagination'
-import { useTableSort } from '@/hooks/useTableSort'
-import { formatPaymentStatus, getPaymentStatusLabel } from '@/helpers/checkout'
+import { formatPaymentStatus } from '@/helpers/checkout'
 import { formatDate, getPaidAtStatus } from '@/helpers/formatDate'
-import { type CmsOrder, type CMSOutletContext, CmsTab } from '@/types'
+import type { CMSOutletContext } from '@/types'
 import { EditIcon, EnvelopeIcon } from '@/assets/svg'
-import { LoadingContainer, TableActions } from '../../styles/CMS.style'
+import {
+  LoadingContainer,
+  TableActions,
+  TableSortStatus,
+} from '../../styles/CMS.style'
+import {
+  CmsMultiSelectHeader,
+  CmsSearchHeader,
+  CmsSortableHeader,
+} from '../CmsTableControls'
 import { OrderEmails } from './OrderEmails'
-import { OrderSortStatus, OrdersTable } from './Orders.style'
-
-const sortColumnLabels = {
-  paymentStatus: 'common.fields.paymentStatus',
-  total: 'common.fields.total',
-  createdAt: 'common.fields.createdAt',
-} as const
-
-type SortColumn = keyof typeof sortColumnLabels
-
-function compareCreatedAt(a: CmsOrder, b: CmsOrder) {
-  return Date.parse(a.createdAt) - Date.parse(b.createdAt)
-}
+import { OrdersTable } from './Orders.style'
+import { useOrdersTable } from './useOrdersTable'
 
 export const Orders = () => {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const captionId = useId()
   const resultsRef = useRef<HTMLDivElement>(null)
 
   const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null)
-  const [sortAnnouncement, setSortAnnouncement] = useState('')
   const {
     data: allOrders = [],
     isLoading: ordersLoading,
@@ -51,31 +46,20 @@ export const Orders = () => {
     setIsEditing,
     setEditedItem,
   } = useOutletContext<CMSOutletContext>()
-  const collator = new Intl.Collator(i18n.resolvedLanguage, {
-    numeric: true,
-    sensitivity: 'base',
-  })
   const {
-    sort,
-    sortBy,
-    sortedRows: orders,
-  } = useTableSort<CmsOrder, SortColumn>({
-    rows: allOrders,
-    initialSort: { column: 'createdAt', direction: 'descending' },
-    filterRow: (order) => Boolean(order.deletedAt) === showDeletedOrders,
-    compareByColumn: {
-      createdAt: compareCreatedAt,
-      total: (a, b) => a.total - b.total,
-      paymentStatus: (a, b) =>
-        collator.compare(
-          getPaymentStatusLabel(a.paymentStatus),
-          getPaymentStatusLabel(b.paymentStatus),
-        ),
-    },
-    compareTies: (a, b) => compareCreatedAt(b, a) || b.id - a.id,
-  })
-  const { currentPage, itemsPerPage, pageStart, onPageChange } =
-    useCmsPagination(CmsTab.Orders, orders.length)
+    changePage,
+    currentPage,
+    getSearchColumn,
+    getSortColumn,
+    hasFilters,
+    itemsPerPage,
+    paymentStatusFilter,
+    resultCount,
+    sortAnnouncement,
+    visibleRows: visibleOrders,
+  } = useOrdersTable(allOrders, showDeletedOrders, () =>
+    setExpandedOrderId(null),
+  )
 
   if (ordersLoading) {
     return (
@@ -89,7 +73,7 @@ export const Orders = () => {
     return <Alert message={t('cms.ordersError')} error={ordersError} />
   }
 
-  if (orders.length === 0) {
+  if (resultCount === 0 && !hasFilters) {
     return (
       <Alert
         type="info"
@@ -100,43 +84,13 @@ export const Orders = () => {
     )
   }
 
-  const visibleOrders = orders.slice(pageStart, pageStart + itemsPerPage)
-  const allSelected = visibleOrders.every((order) =>
-    selectedItems.orders.includes(order.id),
-  )
-
-  const changePage = (page: number) => {
-    setExpandedOrderId(null)
-    onPageChange(page)
-  }
-
-  const changeSort = (column: SortColumn) => {
-    const direction = sortBy(column)
-
-    changePage(1)
-    setSortAnnouncement(
-      t('cms.sort.announcement', {
-        column: t(sortColumnLabels[column]),
-        direction: t(`cms.sort.${direction}`),
-      }),
-    )
-  }
-
-  const sortHeader = (column: SortColumn) => (
-    <th
-      scope="col"
-      className="sortable"
-      aria-sort={sort.column === column ? sort.direction : undefined}>
-      <button type="button" onClick={() => changeSort(column)}>
-        {t(sortColumnLabels[column])}
-        <span aria-hidden="true" />
-      </button>
-    </th>
-  )
+  const allSelected =
+    visibleOrders.length > 0 &&
+    visibleOrders.every((order) => selectedItems.orders.includes(order.id))
 
   return (
     <>
-      <OrderSortStatus role="status">{sortAnnouncement}</OrderSortStatus>
+      <TableSortStatus role="status">{sortAnnouncement}</TableSortStatus>
       <OrdersTable ref={resultsRef} aria-labelledby={captionId}>
         <table>
           <caption id={captionId}>
@@ -149,6 +103,7 @@ export const Orders = () => {
                   type="checkbox"
                   aria-label={t('common.selectAll')}
                   checked={allSelected}
+                  disabled={visibleOrders.length === 0}
                   onChange={() =>
                     allSelected
                       ? setSelectedItems({
@@ -162,13 +117,25 @@ export const Orders = () => {
                   }
                 />
               </th>
-              <th scope="col">{t('common.fields.id')}</th>
-              <th scope="col">{t('common.fields.paymentId')}</th>
-              {sortHeader('paymentStatus')}
-              <th scope="col">{t('common.fields.name')}</th>
-              <th scope="col">{t('common.fields.email')}</th>
-              {sortHeader('total')}
-              {sortHeader('createdAt')}
+              <CmsSortableHeader {...getSortColumn('id')} />
+              <CmsSearchHeader
+                label={t('common.fields.paymentId')}
+                {...getSearchColumn('paymentId')}
+              />
+              <CmsMultiSelectHeader
+                label={t('common.fields.paymentStatus')}
+                {...paymentStatusFilter}
+              />
+              <CmsSearchHeader
+                label={t('common.fields.name')}
+                {...getSearchColumn('name')}
+              />
+              <CmsSearchHeader
+                label={t('common.fields.email')}
+                {...getSearchColumn('email')}
+              />
+              <CmsSortableHeader {...getSortColumn('total')} />
+              <CmsSortableHeader {...getSortColumn('createdAt')} />
               <th scope="col">{t('common.fields.paidAt')}</th>
               <th scope="col" className="actions">
                 {t('common.fields.actions')}
@@ -305,8 +272,11 @@ export const Orders = () => {
           </tbody>
         </table>
       </OrdersTable>
+      {resultCount === 0 && (
+        <Alert type="info" message={t('cms.ordersNoMatches')} />
+      )}
       <Pagination
-        total={orders.length}
+        total={resultCount}
         currentPage={currentPage}
         itemsPerPage={itemsPerPage}
         resultsRef={resultsRef}

@@ -7,7 +7,7 @@ type TableSort<Column extends string> = {
 
 type CompareRows<Row> = (first: Row, second: Row) => number
 
-type Options<Row, Column extends string> = {
+export type TableSortOptions<Row, Column extends string> = {
   rows: readonly Row[]
   initialSort: TableSort<Column>
   compareByColumn: Record<Column, CompareRows<Row>>
@@ -21,7 +21,7 @@ export function useTableSort<Row, Column extends string>({
   compareByColumn,
   filterRow,
   compareTies,
-}: Options<Row, Column>) {
+}: TableSortOptions<Row, Column>) {
   const [sort, setSort] = useState(initialSort)
 
   const sortedRows = filterRow ? rows.filter(filterRow) : rows.slice()
