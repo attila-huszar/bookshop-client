@@ -7,12 +7,6 @@ import type {
   StripeErrorType,
 } from '@/types'
 
-export const checkoutQueryParams = {
-  paymentIntent: 'payment_intent',
-  paymentToken: 'payment_intent_client_secret',
-  redirectStatus: 'redirect_status',
-} as const
-
 const successStatuses = [
   'requires_capture',
   'succeeded',

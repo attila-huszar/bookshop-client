@@ -11,13 +11,13 @@ import { checkoutSuperseded } from '@/store/slices/payment'
 import { getCheckoutPaymentId } from '@/store/thunks/checkout'
 import { areCartItemsEqual, readStoredCart } from '@/helpers/cart'
 import {
-  checkoutQueryParams,
   getStripePaymentErrorMessage,
   isPaymentProcessingOrSuccessful,
   isRetryableStripeError,
 } from '@/helpers/checkout'
 import { getApiError, getErrorMessage } from '@/helpers/errors'
 import { baseURL } from '@/constants/envConfig'
+import { checkoutQueryParams } from '@/constants/payment'
 import type {
   ApiError,
   CartItem,
