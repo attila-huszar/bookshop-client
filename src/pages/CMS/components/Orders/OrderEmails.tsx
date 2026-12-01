@@ -5,7 +5,7 @@ import { Alert } from '@/components/Alert'
 import { Button } from '@/components/Button'
 import { ClearButton } from '@/components/Header/components/Search/Search.style'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
-import { formatDate } from '@/helpers/formatDate'
+import { formatDateTime } from '@/helpers/formatting'
 import { paginationDefaults } from '@/constants/pagination'
 import { validationLimits } from '@/constants/validation'
 import {
@@ -25,7 +25,7 @@ import {
   StatusBadge,
 } from './OrderEmails.style'
 
-const dateLabel = (date: string | null) => (date ? formatDate(date) : '—')
+const dateLabel = (date: string | null) => (date ? formatDateTime(date) : '—')
 
 export function OrderEmails({ paymentId }: { paymentId: string }) {
   const { t } = useTranslation()

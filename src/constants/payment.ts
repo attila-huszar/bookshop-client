@@ -1,4 +1,4 @@
-import type { PaymentIntentStatus } from '@/types'
+import type { PaymentIntentStatus, PaymentStatusState } from '@/types'
 
 export const checkoutQueryParams = {
   paymentIntent: 'payment_intent',
@@ -15,3 +15,20 @@ export const paymentIntentStatuses: readonly PaymentIntentStatus[] = [
   'succeeded',
   'canceled',
 ]
+
+export const paymentStatusEmoji = {
+  requires_payment_method: '💳',
+  requires_confirmation: '🧾',
+  requires_action: '🔐',
+  processing: '⏳',
+  requires_capture: '🔒',
+  succeeded: '✅',
+  canceled: '❌',
+
+  // Local polling states and the fallback for an unknown status.
+  checking: '⏳',
+  retry: '🔄',
+  timeout: '⏱️',
+  failure: '⚠️',
+  unknown: '❓',
+} as const satisfies Record<PaymentStatusState['type'] | 'unknown', string>

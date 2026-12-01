@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCmsTable } from '@/hooks/useCmsTable'
-import { getPaymentStatusLabel } from '@/helpers/checkout'
+import { getPaymentStatusLabel } from '@/helpers/paymentStatus'
 import { paymentIntentStatuses } from '@/constants/payment'
 import { type CmsOrder, CmsTab, type PaymentIntentStatus } from '@/types'
 

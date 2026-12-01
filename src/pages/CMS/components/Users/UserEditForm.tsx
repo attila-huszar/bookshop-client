@@ -7,7 +7,7 @@ import { Button } from '@/components/Button'
 import { CountrySelect } from '@/components/CountrySelect'
 import { FormikField } from '@/components/FormikField'
 import { getErrorMessage } from '@/helpers/errors'
-import { formatDate } from '@/helpers/formatDate'
+import { formatDateTime } from '@/helpers/formatting'
 import { userCreateSchema, userSchema } from '@/validation/userSchemas'
 import { type CmsUser, type CmsUserCreate, UserRole } from '@/types'
 import {
@@ -110,7 +110,7 @@ export const UserEditForm: FC<Props> = ({ editedItem, onClose, readOnly }) => {
                     <p>{t('common.fields.createdAt')}</p>
                     <span>
                       {editedItem.createdAt
-                        ? formatDate(editedItem.createdAt)
+                        ? formatDateTime(editedItem.createdAt)
                         : '—'}
                     </span>
                   </div>
@@ -118,7 +118,7 @@ export const UserEditForm: FC<Props> = ({ editedItem, onClose, readOnly }) => {
                     <p>{t('common.fields.updatedAt')}</p>
                     <span>
                       {editedItem.updatedAt
-                        ? formatDate(editedItem.updatedAt)
+                        ? formatDateTime(editedItem.updatedAt)
                         : '—'}
                     </span>
                   </div>

@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { clampPageToResults } from '@/helpers/pagination'
 import { paginationDefaults } from '@/constants/pagination'
 import { bookshopApi } from '../api/bookshopApi'
 import { ordersApi } from '../api/ordersApi'
@@ -21,11 +22,11 @@ const ordersSlice = createSlice({
     builder.addMatcher(
       ordersApi.endpoints.userOrders.matchFulfilled,
       (state, action) => {
-        const totalPages = Math.max(
-          1,
-          Math.ceil(action.payload.length / state.itemsPerPage),
+        state.currentPage = clampPageToResults(
+          state.currentPage,
+          action.payload.length,
+          state.itemsPerPage,
         )
-        state.currentPage = Math.min(state.currentPage, totalPages)
       },
     )
   },

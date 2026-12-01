@@ -1,10 +1,23 @@
-import { paymentIdempotencyKey } from '@/constants/keys'
+import { paymentIdempotencyKey, paymentIdKey } from '@/constants/keys'
 import type { PaymentIntentRequest } from '@/types'
 import { localStorageAdapter } from './browserStorage'
 
 type StoredPaymentIdempotency = {
   fingerprint: string
   clientIdempotencyKey: string
+}
+
+export function readCheckoutPaymentId(): string | null {
+  return localStorageAdapter.get<string>(paymentIdKey)
+}
+
+export function writeCheckoutPaymentId(paymentId: string): void {
+  localStorageAdapter.set(paymentIdKey, paymentId)
+}
+
+export function clearCheckoutStorage(): void {
+  localStorageAdapter.remove(paymentIdKey)
+  resetClientIdempotencyKey()
 }
 
 /** Reuse the persisted key for identical retries; changed requests start a new attempt. */

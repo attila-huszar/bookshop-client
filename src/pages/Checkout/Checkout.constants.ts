@@ -1,4 +1,7 @@
-import type { StripeElementsOptions } from '@/types'
+import type {
+  StripeElementsOptions,
+  StripePaymentElementOptions,
+} from '@/types'
 import { storefrontTheme } from '@/styles/storefrontTheme'
 
 export const checkoutAppearance = {
@@ -25,3 +28,15 @@ export const checkoutAppearance = {
     '.AccordionItem--selected': { borderColor: storefrontTheme.primary },
   },
 } satisfies NonNullable<StripeElementsOptions['appearance']>
+
+export const paymentElementOptions = {
+  layout: 'accordion',
+  business: {
+    name: 'Bookshop',
+  },
+  fields: {
+    billingDetails: {
+      email: 'never',
+    },
+  },
+} satisfies StripePaymentElementOptions

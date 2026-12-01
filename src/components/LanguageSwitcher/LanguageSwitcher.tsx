@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { languageStorageKey, shopLanguage, type ShopLanguage } from '@/i18n'
 import { IconButton } from '@/components/Button'
 import { localStorageAdapter } from '@/helpers/browserStorage'
-import { getFlagUrl } from '@/helpers/getFlagUrl'
+import { getCountryFlagUrl } from '@/helpers/images'
 import { languageOptions } from '@/constants/defaultValues'
 import { SpinnerIcon } from '@/assets/svg'
 import {
@@ -64,7 +64,7 @@ export function LanguageSwitcher({
   const flag = (
     <FlagImage
       key={flagCountry}
-      src={getFlagUrl(flagCountry)}
+      src={getCountryFlagUrl(flagCountry)}
       alt=""
       width={24}
       height={16}

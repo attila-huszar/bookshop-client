@@ -3,10 +3,10 @@ import { i18n } from '@/i18n'
 import { act, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import * as checkoutActions from '@/store/thunks/checkout'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { usePaymentStatus } from '@/hooks/usePaymentStatus'
-import { formatPaymentStatus } from '@/helpers/checkout'
+import * as checkoutStorage from '@/helpers/checkoutStorage'
+import { formatPaymentStatus } from '@/helpers/paymentStatus'
 import type { PaymentStatusState } from '@/types/Payment'
 import { PaymentStatus } from './PaymentStatus'
 
@@ -143,7 +143,9 @@ describe('PaymentStatus', () => {
   })
 
   it('leaves a canceled checkout for the shop without clearing the cart', async () => {
-    vi.spyOn(checkoutActions, 'getCheckoutPaymentId').mockReturnValue('pi_test')
+    vi.spyOn(checkoutStorage, 'readCheckoutPaymentId').mockReturnValue(
+      'pi_test',
+    )
     vi.mocked(usePaymentStatus).mockReturnValue({
       status: { type: 'canceled' },
       retry: vi.fn(),

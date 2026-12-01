@@ -9,7 +9,7 @@ import { toast } from '@/components/AppToaster'
 import { Button } from '@/components/Button'
 import { FormikField } from '@/components/FormikField'
 import { getErrorMessage } from '@/helpers/errors'
-import { formatDate } from '@/helpers/formatDate'
+import { formatDateTime } from '@/helpers/formatting'
 import { authorSchema } from '@/validation/productSchemas'
 import type { Author, AuthorCreate } from '@/types'
 import { FormButtons, FullRow, MetadataBlock, Row } from '../../styles'
@@ -93,7 +93,7 @@ export const AuthorEditForm: FC<Props> = ({
                     <p>{t('common.fields.createdAt')}</p>
                     <span>
                       {editedItem.createdAt
-                        ? formatDate(editedItem.createdAt)
+                        ? formatDateTime(editedItem.createdAt)
                         : '—'}
                     </span>
                   </div>
@@ -101,7 +101,7 @@ export const AuthorEditForm: FC<Props> = ({
                     <p>{t('common.fields.updatedAt')}</p>
                     <span>
                       {editedItem.updatedAt
-                        ? formatDate(editedItem.updatedAt)
+                        ? formatDateTime(editedItem.updatedAt)
                         : '—'}
                     </span>
                   </div>

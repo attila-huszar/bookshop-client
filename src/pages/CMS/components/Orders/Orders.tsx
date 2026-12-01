@@ -6,8 +6,8 @@ import { Alert } from '@/components/Alert'
 import { IconButton } from '@/components/Button'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
-import { formatPaymentStatus } from '@/helpers/checkout'
-import { formatDate, getPaidAtStatus } from '@/helpers/formatDate'
+import { formatDateTime, formatPaidAt } from '@/helpers/formatting'
+import { formatPaymentStatus } from '@/helpers/paymentStatus'
 import type { CMSOutletContext } from '@/types'
 import { EditIcon, EnvelopeIcon } from '@/assets/svg'
 import {
@@ -198,8 +198,8 @@ export const Orders = () => {
                     </td>
                     <td>{order.email}</td>
                     <td>{order.total}</td>
-                    <td>{formatDate(order.createdAt)}</td>
-                    <td>{getPaidAtStatus(order)}</td>
+                    <td>{formatDateTime(order.createdAt)}</td>
+                    <td>{formatPaidAt(order)}</td>
                     <td className="actions">
                       <TableActions>
                         <IconButton

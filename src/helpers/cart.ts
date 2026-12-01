@@ -14,6 +14,14 @@ export function readStoredCart(): CartItem[] {
   }
 }
 
+export function writeStoredCart(cartItems: readonly CartItem[]): void {
+  if (cartItems.length) {
+    localStorageAdapter.set(cartKey, cartItems)
+  } else {
+    localStorageAdapter.remove(cartKey)
+  }
+}
+
 export const areCartItemsEqual = (
   first: readonly CartItem[],
   second: readonly CartItem[],

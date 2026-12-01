@@ -3,7 +3,7 @@ import { ROUTE } from '@/routes/route'
 import { store } from '@/store/store'
 import { bootstrapSession } from '@/store/thunks/auth'
 import { recoverCheckout, restoreCheckout } from '@/store/thunks/checkout'
-import { isPaymentProcessingOrSuccessful } from '@/helpers/checkout'
+import { isPaymentProcessingOrSuccessful } from '@/helpers/paymentStatus'
 import { checkoutQueryParams } from '@/constants/payment'
 
 export const checkoutLoader = async ({

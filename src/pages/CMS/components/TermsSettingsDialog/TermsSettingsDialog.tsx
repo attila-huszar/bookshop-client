@@ -11,7 +11,7 @@ import {
 import { toast } from '@/components/AppToaster'
 import { Button, IconButton } from '@/components/Button'
 import { getApiError, getErrorMessage } from '@/helpers/errors'
-import { formatDate } from '@/helpers/formatDate'
+import { formatDateTime } from '@/helpers/formatting'
 import { languageOptions } from '@/constants/defaultValues'
 import { validationLimits } from '@/constants/validation'
 import type { ApiError } from '@/types/ApiError'
@@ -184,7 +184,9 @@ function TermsEditor({
               }}>
               {history.map((item) => (
                 <option key={item.version} value={item.version}>
-                  {t('terms.published', { date: formatDate(item.publishedAt) })}
+                  {t('terms.published', {
+                    date: formatDateTime(item.publishedAt),
+                  })}
                   {item.version === document?.version
                     ? ` (${t('termsEditor.current')})`
                     : ''}

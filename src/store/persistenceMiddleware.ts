@@ -1,7 +1,6 @@
 import { createListenerMiddleware, isAnyOf } from '@reduxjs/toolkit'
-import { localStorageAdapter } from '@/helpers/browserStorage'
-import { resetClientIdempotencyKey } from '@/helpers/idempotency'
-import { cartKey } from '@/constants/keys'
+import { writeStoredCart } from '@/helpers/cart'
+import { resetClientIdempotencyKey } from '@/helpers/checkoutStorage'
 import {
   cartAdd,
   cartClear,
@@ -37,11 +36,6 @@ startListening({
     }
 
     resetClientIdempotencyKey()
-
-    if (cartItems.length) {
-      localStorageAdapter.set(cartKey, cartItems)
-    } else {
-      localStorageAdapter.remove(cartKey)
-    }
+    writeStoredCart(cartItems)
   },
 })

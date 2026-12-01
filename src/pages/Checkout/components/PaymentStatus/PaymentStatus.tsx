@@ -3,18 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { type NavigateOptions, useNavigate } from 'react-router'
 import { LottieLight } from 'lottie-react'
 import { ROUTE } from '@/routes/route'
-import {
-  completeCheckout,
-  getCheckoutPaymentId,
-  resetCheckout,
-} from '@/store/thunks/checkout'
+import { completeCheckout, resetCheckout } from '@/store/thunks/checkout'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePaymentStatus } from '@/hooks/usePaymentStatus'
-import {
-  isSuccessPaymentIntentStatus,
-  paymentStatusEmoji,
-} from '@/helpers/checkout'
+import { readCheckoutPaymentId } from '@/helpers/checkoutStorage'
+import { isPaymentSuccessful } from '@/helpers/paymentStatus'
+import { paymentStatusEmoji } from '@/constants/payment'
 import checkmarkAnim from '@/assets/animations/checkmark.json'
 import clockAnim from '@/assets/animations/clock_loop.json'
 import exclamationAnim from '@/assets/animations/exclamation.json'
@@ -33,7 +28,7 @@ export function PaymentStatus() {
   const { type } = status
 
   const handledPaymentId = useRef<string | null>(null)
-  const isStripeSuccess = isSuccessPaymentIntentStatus(type)
+  const isStripeSuccess = isPaymentSuccessful(type)
 
   useEffect(() => {
     if (
@@ -50,7 +45,7 @@ export function PaymentStatus() {
   }, [dispatch, isStripeSuccess, paymentId])
 
   const leaveCheckout = (path: string, options?: NavigateOptions) => {
-    if (type === 'canceled' && getCheckoutPaymentId() === paymentId) {
+    if (type === 'canceled' && readCheckoutPaymentId() === paymentId) {
       dispatch(resetCheckout())
     }
 

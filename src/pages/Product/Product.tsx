@@ -11,9 +11,10 @@ import { Price } from '@/components/Price'
 import { Recommended } from '@/components/Recommended'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useBreakpoints } from '@/hooks/useBreakpoints'
+import { showBookCoverPlaceholder } from '@/helpers/images'
 import { CacheTime } from '@/constants/time'
 import type { Book } from '@/types'
-import { CartAddIcon, ChevronLeftIcon, imagePlaceholder } from '@/assets/svg'
+import { CartAddIcon, ChevronLeftIcon } from '@/assets/svg'
 import {
   BookAuthor,
   BookTitle,
@@ -76,9 +77,7 @@ function Product() {
               <img
                 src={book.imgUrl}
                 alt={book.title}
-                onError={(event) => {
-                  event.currentTarget.src = imagePlaceholder
-                }}
+                onError={showBookCoverPlaceholder}
               />
             </ImageWrapper>
             <BookTitle>{book.title}</BookTitle>

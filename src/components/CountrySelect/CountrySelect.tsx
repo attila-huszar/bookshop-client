@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useFormikContext } from 'formik'
 import { useCountryCodesQuery } from '@/store/api/usersApi'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { getFlagUrl } from '@/helpers/getFlagUrl'
+import { getCountryFlagUrl } from '@/helpers/images'
 import { uiTiming } from '@/constants/time'
 import { ChevronDownIcon, SpinnerIcon } from '@/assets/svg'
 import { ErrorMessage, InputWrapper } from '@/styles/form.styles'
@@ -233,7 +233,7 @@ export function CountrySelect({
             ) : (
               hasSelection && (
                 <CountryFlag
-                  src={getFlagUrl(selectedCountry)}
+                  src={getCountryFlagUrl(selectedCountry)}
                   alt=""
                   loading="lazy"
                 />
@@ -276,7 +276,11 @@ export function CountrySelect({
                     aria-selected={code === activeCountry}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => onSelect(code)}>
-                    <CountryFlag src={getFlagUrl(code)} alt="" loading="lazy" />
+                    <CountryFlag
+                      src={getCountryFlagUrl(code)}
+                      alt=""
+                      loading="lazy"
+                    />
                     <CountryName>{name}</CountryName>
                   </OptionItem>
                 ))}
