@@ -1,4 +1,4 @@
-import { HTTPError } from 'ky'
+import { HTTPError, SchemaValidationError } from 'ky'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { log } from '@/api/logs'
 import { bookshopApi } from '@/store/api/bookshopApi'
@@ -7,7 +7,9 @@ import { paymentsApi } from '@/store/api/paymentsApi'
 import { authSessionChangeCompleted } from '@/store/slices/auth'
 import { store as appStore, createAppStore } from '@/store/store'
 import { expireAuthSession, fetchAuthTokens } from '@/store/thunks/auth'
+import { getApiError, getErrorMessage } from '@/helpers/errors'
 import type { PaymentIntentRequest } from '@/types'
+import { HttpErrorCode } from '@/types/ApiError'
 import * as privateApi from './authRequest'
 import * as publicApi from './baseRequest'
 import { uploadProductImage } from './cms'
@@ -441,6 +443,23 @@ function postPaymentIntent(
 }
 
 describe('Ky transport through payment endpoints', () => {
+  it('rejects a malformed session at the payment mutation boundary', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        paymentId: 'pi_test',
+        paymentToken: 'secret',
+        amount: '1000',
+      }),
+    )
+    const payment = { items: [{ id: 7, quantity: 1 }], expectedTotal: 10 }
+
+    await expect(postPaymentIntent(payment, 'same-attempt')).rejects.toEqual({
+      code: HttpErrorCode.ResponseValidation,
+    })
+    expect(capturedRequests).toHaveLength(1)
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
   it('clears the session and private cache when checkout rejects the refreshed token', async () => {
     store.dispatch(authSessionChangeCompleted('old-token'))
     await store.dispatch(
@@ -601,13 +620,13 @@ describe('Ky transport through payment endpoints', () => {
       })
     fetchMock.mockImplementation((input) =>
       Promise.resolve(
-        jsonResponse(
-          {},
-          requestOf(input).headers.get('authorization') ===
-            'Bearer current-token'
-            ? 200
-            : 401,
-        ),
+        requestOf(input).headers.get('authorization') === 'Bearer current-token'
+          ? jsonResponse({
+              paymentId: 'pi_current',
+              paymentToken: 'current-secret',
+              amount: 100_000,
+            })
+          : jsonResponse({}, 401),
       ),
     )
     const oldRequest = postPaymentIntent(
@@ -736,5 +755,19 @@ describe('Ky transport through payment endpoints', () => {
       jsonResponse({ error: 'Invalid upload' }, 400),
     )
     await expect(uploadProductImage(form)).rejects.toBeInstanceOf(HTTPError)
+  })
+
+  it('uses the upload fallback when a successful response has an invalid shape', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ url: 42 }))
+
+    const upload = uploadProductImage(new FormData())
+
+    await expect(upload).rejects.toBeInstanceOf(SchemaValidationError)
+    await expect(upload.catch(getApiError)).resolves.toEqual({
+      code: HttpErrorCode.ResponseValidation,
+    })
+    await expect(
+      upload.catch((error: unknown) => getErrorMessage(error, 'Upload failed')),
+    ).resolves.toBe('Upload failed')
   })
 })

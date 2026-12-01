@@ -1,6 +1,12 @@
 import { i18n } from '@/i18n'
 import type { ParseKeys } from 'i18next'
-import { isHTTPError, isKyError, isNetworkError, isTimeoutError } from 'ky'
+import {
+  isHTTPError,
+  isKyError,
+  isNetworkError,
+  isTimeoutError,
+  SchemaValidationError,
+} from 'ky'
 import {
   type ApiError,
   type ApiValidationIssue,
@@ -44,6 +50,7 @@ const apiErrorKeys = {
   [PaymentErrorCode.AlreadyCanceled]: 'payment.status.canceled',
   [PaymentErrorCode.AlreadySucceeded]: 'errors.paymentAlreadySucceeded',
   [HttpErrorCode.Validation]: 'errors.validation',
+  [HttpErrorCode.ResponseValidation]: undefined,
   [HttpErrorCode.UnknownResponse]: undefined,
 } as const satisfies Record<ErrorCode, ParseKeys | undefined>
 
@@ -144,8 +151,8 @@ function normalizeValidationIssue(
 
 /**
  * Extract language-independent API details from Ky failures or coded objects.
- * Unknown string codes, unrecognized HTTP bodies, and network failures become
- * UnknownResponse; timeouts become Timeout. Only public validation metadata survives.
+ * Unknown codes, unrecognized HTTP bodies, and network failures become
+ * UnknownResponse. Schema failures and timeouts get dedicated codes.
  * No translation or logging occurs here.
  *
  * @returns Serializable details, or undefined when no API/transport failure is recognized.
@@ -157,6 +164,10 @@ export function getApiError(value: unknown): ApiError | undefined {
 
   if (isTimeoutError(value)) {
     return { code: HttpErrorCode.Timeout }
+  }
+
+  if (value instanceof SchemaValidationError) {
+    return { code: HttpErrorCode.ResponseValidation }
   }
 
   if (isNetworkError(value)) {

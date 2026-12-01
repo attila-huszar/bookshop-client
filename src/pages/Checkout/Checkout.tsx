@@ -16,6 +16,7 @@ import { stripeKey } from '@/constants/envConfig'
 import { checkoutQueryParams } from '@/constants/payment'
 import { uiTiming } from '@/constants/time'
 import type { StripeElementsOptions } from '@/types'
+import { HttpErrorCode } from '@/types/ApiError'
 import { checkoutAppearance } from './Checkout.constants'
 import { StyledCheckout } from './Checkout.style'
 import { AddressForm, CheckoutForm } from './components'
@@ -111,6 +112,9 @@ export function Checkout() {
           dialogRef={ref}
           message={t('checkout.error')}
           error={paymentRetrieveError}
+          showErrorDetails={
+            paymentRetrieveError.code !== HttpErrorCode.ResponseValidation
+          }
           reloadButton
           backButton
         />

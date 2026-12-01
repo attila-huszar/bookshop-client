@@ -11,6 +11,8 @@ export const enum HttpErrorCode {
   RateLimited = 'RATE_LIMITED',
   Timeout = 'REQUEST_TIMEOUT',
   Validation = 'VALIDATION_ERROR',
+  /** Client validation of an API response against its schema. */
+  ResponseValidation = 'RESPONSE_VALIDATION_ERROR',
   /** Client fallback for unrecognized API codes, response bodies, or network failures. */
   UnknownResponse = 'UNKNOWN_API_ERROR',
 }

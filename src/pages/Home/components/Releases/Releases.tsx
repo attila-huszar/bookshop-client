@@ -1,19 +1,22 @@
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ROUTE } from '@/routes/route'
 import { booksApi, useBooksByPropertyQuery } from '@/store/api/booksApi'
 import { booksQueryArgs } from '@/store/selectors'
 import { Button } from '@/components/Button'
 import { useAppSelector } from '@/hooks/redux'
-import { useBreakpoints } from '@/hooks/useBreakpoints'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
+import { showBookCoverPlaceholder } from '@/helpers/images'
 import { CacheTime, uiTiming } from '@/constants/time'
+import { imagePlaceholder } from '@/assets/svg'
 import {
-  ImageItem,
-  ImageWrapper,
-  MirrorImg,
-  MobileImageCard,
-  MobileImageWrapper,
+  CoverGlow,
+  CoverImage,
+  FeaturedBook,
+  FeaturedBooks,
+  FeaturedCover,
+  FeaturedLink,
+  FeaturedTitle,
   StyledReleases,
   Welcome,
 } from './Releases.style'
@@ -50,8 +53,6 @@ export function Releases({ skipQuery = false }: { skipQuery?: boolean }) {
     refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
   })
   const navigate = useNavigate()
-  const { isMobile } = useBreakpoints()
-
   const featuredBooks = booksReleases.slice(0, 3)
 
   return (
@@ -70,40 +71,38 @@ export function Releases({ skipQuery = false }: { skipQuery?: boolean }) {
           {t('home.findBook')}
         </Button>
       </Welcome>
-      {featuredBooks.length > 0 &&
-        (isMobile ? (
-          <MobileImageWrapper>
-            {featuredBooks.map((book) => (
-              <MobileImageCard key={book.id}>
-                <Link
+      {featuredBooks.length > 0 && (
+        <FeaturedBooks>
+          {featuredBooks.map((book) => {
+            const coverSrc = book.imgUrl || imagePlaceholder
+
+            return (
+              <FeaturedBook key={book.id}>
+                <FeaturedLink
                   to={`/${ROUTE.BOOK}?id=${book.id}`}
                   onMouseEnter={() => prefetchBookOnHover(book.id)}
                   onMouseLeave={prefetchBookOnHover.cancel}
                   onFocus={() => prefetchBook(book.id)}>
-                  <img src={book.imgUrl} alt={book.title} />
-                  <p>{book.title}</p>
-                </Link>
-              </MobileImageCard>
-            ))}
-          </MobileImageWrapper>
-        ) : (
-          <ImageWrapper>
-            {featuredBooks.map((book, idx) => (
-              <ImageItem key={book.id} $idx={idx}>
-                <Link
-                  to={`/${ROUTE.BOOK}?id=${book.id}`}
-                  onMouseEnter={() => prefetchBookOnHover(book.id)}
-                  onMouseLeave={prefetchBookOnHover.cancel}
-                  onFocus={() => prefetchBook(book.id)}>
-                  <img src={book.imgUrl} alt={book.title} />
-                </Link>
-                <MirrorImg>
-                  <img src={book.imgUrl} alt={book.title} aria-hidden="true" />
-                </MirrorImg>
-              </ImageItem>
-            ))}
-          </ImageWrapper>
-        ))}
+                  <FeaturedCover>
+                    <CoverGlow
+                      src={coverSrc}
+                      alt=""
+                      aria-hidden="true"
+                      onError={showBookCoverPlaceholder}
+                    />
+                    <CoverImage
+                      src={coverSrc}
+                      alt={book.title}
+                      onError={showBookCoverPlaceholder}
+                    />
+                  </FeaturedCover>
+                  <FeaturedTitle aria-hidden="true">{book.title}</FeaturedTitle>
+                </FeaturedLink>
+              </FeaturedBook>
+            )
+          })}
+        </FeaturedBooks>
+      )}
     </StyledReleases>
   )
 }

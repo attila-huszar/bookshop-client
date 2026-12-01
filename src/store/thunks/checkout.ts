@@ -1,4 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
+import { ValidationError } from 'yup'
 import { paymentsApi } from '@/store/api/paymentsApi'
 import { cartItemsPurchased, cartRestored } from '@/store/slices/cart'
 import {
@@ -352,8 +353,9 @@ const runCheckout =
           ),
         )
       } else if (result.type === 'ready') {
-        const { paymentId, paymentToken, amount } =
-          paymentSessionSchema.validateSync(result.payment)
+        const { paymentId, paymentToken, amount } = isRestoring
+          ? paymentSessionSchema.validateSync(result.payment)
+          : result.payment
 
         writeCheckoutPaymentId(paymentId)
         expectedPaymentId = paymentId
@@ -392,7 +394,10 @@ const runCheckout =
       }
 
       const failure = getApiError(error) ?? {
-        code: HttpErrorCode.UnknownResponse,
+        code:
+          isRestoring && error instanceof ValidationError
+            ? HttpErrorCode.ResponseValidation
+            : HttpErrorCode.UnknownResponse,
       }
 
       if (isCreating && failure.code === PaymentErrorCode.PriceConflict) {

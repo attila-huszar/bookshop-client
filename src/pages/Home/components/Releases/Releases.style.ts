@@ -1,130 +1,164 @@
+import { Link } from 'react-router'
 import { styled } from 'styled-components'
 import { media } from '@/styles/media.breakpoints'
-import { ReleasesTypes } from './Releases.types'
 
 export const StyledReleases = styled.section`
-  display: flex;
-  justify-content: space-between;
-  gap: 2.5rem;
-  width: 100%;
-  max-width: var(--max-width);
-  padding: 3rem 6.25rem 2.5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 4vi, 4rem);
+  inline-size: 100%;
+  max-inline-size: var(--max-width);
+  padding: 3rem clamp(1.5rem, 6vi, 6.25rem) 2.5rem;
   overflow-x: clip;
 
+  @media (width >= 48rem) {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  }
+
   ${media.down('sm')`
-    padding: 3rem 1.5rem 2.5rem;
-    flex-direction: column;
+    padding-inline: 1.5rem;
   `}
 `
 
 export const Welcome = styled.div`
-  width: 50%;
+  position: relative;
   z-index: 1;
 
-  ${media.down('sm')`
-    width: 100%;
-
-    > button {
-      width: 100%;
-    }
-  `}
-
-  h2 {
-    margin-bottom: 2rem;
+  h2,
+  p {
+    margin-block-end: clamp(1.25rem, 3vi, 2rem);
   }
 
   p {
     font-size: 1rem;
-    margin-bottom: 2rem;
   }
-`
-
-export const ImageWrapper = styled.div`
-  display: grid;
-  align-items: center;
-  margin-left: -9rem;
 
   ${media.down('sm')`
-    display: none;
+    > button {
+      inline-size: 100%;
+    }
   `}
 `
 
-export const ImageItem = styled.div<ReleasesTypes>`
-  position: relative;
-  grid-row: 1;
-  user-select: none;
-  transition: 0.2s ease-out;
-
-  &:hover {
-    transform: scale(1.25);
-  }
-
-  ${({ $idx }) =>
-    ($idx === 0 && 'height: 18rem; right: -80%; &:hover { z-index: 2; }') ||
-    ($idx === 1 && 'height: 20rem; right: -40%; z-index: 1;') ||
-    ($idx === 2 && 'height: 18rem; &:hover { z-index: 2; }')}
-
-  img {
-    height: 100%;
-    border-radius: 3px;
-    box-shadow: var(--shadow-raised);
-  }
-`
-
-export const MirrorImg = styled.div`
-  pointer-events: none;
-
-  img {
-    position: absolute;
-    margin-top: -8px;
-    transform: translateY(-100%) perspective(500px) rotateX(60deg) scaleY(-1);
-    filter: blur(3px);
-    transform-origin: bottom;
-    mask-image: linear-gradient(
-      to bottom,
-      transparent 90%,
-      var(--color-mask-opaque) 100%
-    );
-  }
-`
-
-export const MobileImageWrapper = styled.div`
-  display: none;
+export const FeaturedBooks = styled.ul`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  isolation: isolate;
+  list-style: none;
+  inline-size: min(100%, 37rem);
+  padding-block: 0.75rem;
 
   ${media.down('sm')`
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
     gap: 0.75rem;
+    padding-block: 0.5rem 0;
   `}
 `
 
-export const MobileImageCard = styled.div`
-  a {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    text-decoration: none;
-    color: inherit;
+export const FeaturedBook = styled.li`
+  position: relative;
+  min-inline-size: 0;
+
+  &:focus-within {
+    z-index: 2;
   }
 
-  img {
-    width: 100%;
-    aspect-ratio: 2 / 3;
-    object-fit: cover;
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-book);
-  }
+  ${media.up('sm')`
+    flex: 0 1 min(41%, 13.5rem);
 
-  p {
-    font-size: 0.875rem;
-    line-height: 1.2;
-    color: var(--color-on-surface-variant);
-    text-align: center;
-    hyphens: auto;
-    overflow-wrap: break-word;
+    &:not(:first-child) {
+      margin-inline-start: -8%;
+    }
+
+    &:where(:first-child:not(:only-child)) {
+      transform: translateY(0.75rem) rotate(-8deg) scale(0.9);
+    }
+
+    &:where(:last-child:not(:only-child)) {
+      transform: translateY(0.75rem) rotate(8deg) scale(0.9);
+    }
+
+    &:where(:nth-child(2):not(:last-child)) {
+      z-index: 1;
+      transform: translateY(-0.4rem);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        z-index: 2;
+      }
+    }
+
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      transition: transform 200ms ease-out;
+
+      &:hover {
+        transform: translateY(-0.6rem) scale(1.05);
+      }
+    }
+  `}
+`
+
+export const FeaturedLink = styled(Link)`
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  color: inherit;
+  border-radius: var(--border-radius);
+
+  &:focus-visible {
+    outline: 3px solid var(--color-primary);
+    outline-offset: 0.375rem;
+  }
+`
+
+export const FeaturedCover = styled.span`
+  position: relative;
+  isolation: isolate;
+  display: block;
+  aspect-ratio: 2 / 3;
+`
+
+export const CoverImage = styled.img`
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-raised);
+`
+
+export const CoverGlow = styled(CoverImage)`
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow: none;
+  filter: blur(clamp(0.7rem, 2vi, 1.75rem)) saturate(1.4);
+  transform: scale(1.17);
+  opacity: 0.7;
+`
+
+export const FeaturedTitle = styled.span`
+  display: none;
+  position: relative;
+  color: var(--color-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+
+  ${media.down('sm')`
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
+    line-clamp: 2;
     overflow: hidden;
-  }
+  `}
 `

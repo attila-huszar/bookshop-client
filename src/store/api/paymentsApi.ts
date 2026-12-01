@@ -1,4 +1,5 @@
 import { PATH } from '@/api/path'
+import { paymentSessionSchema } from '@/validation/paymentSchemas'
 import { CacheTime } from '@/constants/time'
 import type {
   AcceptPaymentTermsRequest,
@@ -9,6 +10,7 @@ import type {
   PaymentTermsReview,
   TermsAcceptance,
 } from '@/types'
+import { HttpErrorCode } from '@/types/ApiError'
 import { bookshopApi } from './bookshopApi'
 
 export type PaymentDetails = PaymentSession & { status: PaymentIntentStatus }
@@ -74,6 +76,8 @@ export const paymentsApi = bookshopApi.injectEndpoints({
         headers: { 'Idempotency-Key': request.clientIdempotencyKey },
         json: request.payment,
       }),
+      responseSchema: paymentSessionSchema,
+      catchSchemaFailure: () => ({ code: HttpErrorCode.ResponseValidation }),
     }),
 
     cancelPayment: build.mutation<void, string>({

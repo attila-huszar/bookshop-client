@@ -312,7 +312,7 @@ describe('checkout coordinator', () => {
       await expect(
         store.dispatch(startCheckout(payment)),
       ).rejects.toMatchObject({
-        code: HttpErrorCode.UnknownResponse,
+        code: HttpErrorCode.ResponseValidation,
       })
 
       expect(store.getState().payment).toMatchObject({
@@ -775,6 +775,21 @@ describe('checkout coordinator', () => {
       type: 'cleared',
     })
     expect(readCheckoutPaymentId()).toBeNull()
+  })
+
+  it('reports an invalid restored session and keeps the safe ID', async () => {
+    store.dispatch(recoverCheckout('pi_test'))
+    fetchMock.mockResolvedValueOnce(json({ ...intent(), client_secret: null }))
+
+    await expect(
+      store.dispatch(restoreCheckout('pi_test')),
+    ).rejects.toMatchObject({ code: HttpErrorCode.ResponseValidation })
+    expect(store.getState().payment).toMatchObject({
+      phase: 'failed',
+      payment: null,
+      error: { code: HttpErrorCode.ResponseValidation },
+    })
+    expect(readCheckoutPaymentId()).toBe('pi_test')
   })
 
   it('uses the returned payment ID over the old checkout and retry key', () => {
