@@ -1026,12 +1026,10 @@ it('reuses public queries on focus and refreshes a subscribed profile', async ()
     )
     .unwrap()
 
-  store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
-  await waitFor(() => {
-    expect(
-      booksApi.endpoints.book.select(book.id)(store.getState()).data,
-    ).toEqual(book)
-  })
+  await store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
+  expect(
+    booksApi.endpoints.book.select(book.id)(store.getState()).data,
+  ).toEqual(book)
 
   fetchMock.mockResolvedValueOnce(jsonResponse(profile))
   await store
@@ -1046,7 +1044,7 @@ it('reuses public queries on focus and refreshes a subscribed profile', async ()
   fetchMock.mockResolvedValueOnce(jsonResponse(profile))
   store.dispatch(bookshopApi.internalActions.onFocusLost())
   store.dispatch(bookshopApi.internalActions.onFocus())
-  store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
+  await store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
   await Promise.all(store.dispatch(bookshopApi.util.getRunningQueriesThunk()))
 
   expect(

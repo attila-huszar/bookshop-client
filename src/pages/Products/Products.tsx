@@ -62,7 +62,7 @@ function Products() {
           resultsRef={resultsRef}
           onPageChange={(page) => dispatch(setBooksCurrentPage(page))}
           onPagePrefetch={(page) =>
-            prefetchBooks({ ...queryArgs, currentPage: page })
+            void prefetchBooks({ ...queryArgs, currentPage: page })
           }
         />
       </>

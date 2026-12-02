@@ -40,8 +40,8 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
   })
 
   const prefetchShop = () => {
-    prefetchBooks(queryArgs)
-    prefetchOptions(undefined)
+    void prefetchBooks(queryArgs)
+    void prefetchOptions(undefined)
   }
 
   const prefetchShopOnHover = useDebouncedCallback(
@@ -85,7 +85,7 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
                   to={`/${ROUTE.BOOK}?id=${book.id}`}
                   onMouseEnter={() => prefetchBookOnHover(book.id)}
                   onMouseLeave={prefetchBookOnHover.cancel}
-                  onFocus={() => prefetchBook(book.id)}>
+                  onFocus={() => void prefetchBook(book.id)}>
                   <FeaturedCover>
                     <CoverGlow
                       src={coverSrc}

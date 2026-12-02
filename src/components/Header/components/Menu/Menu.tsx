@@ -26,8 +26,8 @@ export function Menu() {
   })
 
   const prefetchShop = () => {
-    prefetchBooks(queryArgs)
-    prefetchOptions(undefined)
+    void prefetchBooks(queryArgs)
+    void prefetchOptions(undefined)
   }
 
   const prefetchShopOnHover = useDebouncedCallback(

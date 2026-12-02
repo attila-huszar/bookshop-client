@@ -55,7 +55,7 @@ export function Card({ book, imageLoading }: Props) {
           to={`/${ROUTE.BOOK}?id=${book.id}`}
           onMouseEnter={() => prefetchOnHover(book.id)}
           onMouseLeave={prefetchOnHover.cancel}
-          onFocus={() => prefetchBook(book.id)}>
+          onFocus={() => void prefetchBook(book.id)}>
           {book.title}
         </Title>
         <Description>{book.description}</Description>
