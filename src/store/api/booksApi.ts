@@ -2,6 +2,7 @@ import { PATH } from '@/api/path'
 import { CacheTime } from '@/constants/time'
 import type {
   Book,
+  BookCollection,
   BookCreate,
   BookUpdate,
   BookWithAuthorId,
@@ -47,10 +48,7 @@ export const booksApi = bookshopApi.injectEndpoints({
       providesTags: ['Book', 'Author'],
     }),
 
-    booksByProperty: build.query<
-      Book[],
-      'newRelease' | 'topSellers' | 'recommended'
-    >({
+    booksByProperty: build.query<Book[], BookCollection>({
       query: (property) => ({
         url: PATH.books.root,
         searchParams: { [property]: true },

@@ -11,7 +11,7 @@ import { bookshopApi } from '@/store/api/bookshopApi'
 import { booksQueryArgs } from '@/store/selectors'
 import { applyBooksFilters } from '@/store/slices/books'
 import { createAppStore } from '@/store/store'
-import type { Book } from '@/types'
+import { type Book, BookCollection } from '@/types'
 import { Component as Products } from './Products'
 
 vi.mock('@/components/Card', () => ({
@@ -254,7 +254,7 @@ describe('catalogue query subscriptions', () => {
         }),
       )
     await store.dispatch(
-      booksApi.endpoints.booksByProperty.initiate('recommended', {
+      booksApi.endpoints.booksByProperty.initiate(BookCollection.Recommended, {
         subscribe: false,
       }),
     )

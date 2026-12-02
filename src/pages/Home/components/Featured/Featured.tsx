@@ -8,6 +8,7 @@ import { useAppSelector } from '@/hooks/redux'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
 import { showBookCoverPlaceholder } from '@/helpers/images'
 import { CacheTime, uiTiming } from '@/constants/time'
+import { BookCollection } from '@/types'
 import { imagePlaceholder } from '@/assets/svg'
 import {
   CoverGlow,
@@ -17,11 +18,11 @@ import {
   FeaturedCover,
   FeaturedLink,
   FeaturedTitle,
-  StyledReleases,
+  StyledFeatured,
   Welcome,
-} from './Releases.style'
+} from './Featured.style'
 
-export function Releases({ skipQuery = false }: { skipQuery?: boolean }) {
+export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
   const { t } = useTranslation()
   const queryArgs = useAppSelector(booksQueryArgs)
   const prefetchBook = booksApi.usePrefetch('book', {
@@ -48,18 +49,20 @@ export function Releases({ skipQuery = false }: { skipQuery?: boolean }) {
     uiTiming.prefetchDelayMs,
   )
 
-  const { data: booksReleases = [] } = useBooksByPropertyQuery('newRelease', {
-    skip: skipQuery,
-    refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
-  })
+  const { data: featuredBooks = [] } = useBooksByPropertyQuery(
+    BookCollection.Featured,
+    {
+      skip: skipQuery,
+      refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
+    },
+  )
   const navigate = useNavigate()
-  const featuredBooks = booksReleases.slice(0, 3)
 
   return (
-    <StyledReleases>
+    <StyledFeatured>
       <Welcome>
-        <h2>{t('home.releases')}</h2>
-        <p>{t('home.releasesDescription')}</p>
+        <h2>{t('home.featured')}</h2>
+        <p>{t('home.featuredDescription')}</p>
         <Button
           onClick={() => void navigate(`/${ROUTE.BOOKS}`)}
           onMouseEnter={prefetchShopOnHover}
@@ -103,6 +106,6 @@ export function Releases({ skipQuery = false }: { skipQuery?: boolean }) {
           })}
         </FeaturedBooks>
       )}
-    </StyledReleases>
+    </StyledFeatured>
   )
 }

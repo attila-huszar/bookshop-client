@@ -12,9 +12,9 @@ import { booksQueryArgs } from '@/store/selectors'
 import { createAppStore } from '@/store/store'
 import { bootstrapSession } from '@/store/thunks/auth'
 import { Recommended } from '@/components/Recommended'
-import type { Book } from '@/types'
+import { type Book, BookCollection } from '@/types'
+import { Featured } from './components/Featured/Featured'
 import { News } from './components/News/News'
-import { Releases } from './components/Releases/Releases'
 import { TopSellers } from './components/TopSellers/TopSellers'
 import { Home } from './Home'
 
@@ -33,7 +33,7 @@ const book: Book = {
   discount: 0,
   discountPrice: 10,
   topSellers: true,
-  newRelease: true,
+  featured: true,
 }
 
 beforeEach(() => {
@@ -50,8 +50,8 @@ afterEach(() => {
 describe('home section loading', () => {
   it.each([
     {
-      heading: 'New Releases This Week',
-      Component: Releases,
+      heading: 'Featured Books',
+      Component: Featured,
       data: [book],
     },
     { heading: 'Top Sellers', Component: TopSellers, data: [book] },
@@ -88,7 +88,7 @@ describe('home section loading', () => {
       expect(screen.queryByRole('status')).not.toBeInTheDocument()
       expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: heading }) !== null).toBe(
-        Component === Releases,
+        Component === Featured,
       )
 
       act(() => {
@@ -143,7 +143,7 @@ describe('homepage requests', () => {
       renderHome()
 
       expect(
-        screen.getByRole('heading', { name: 'New Releases This Week' }),
+        screen.getByRole('heading', { name: 'Featured Books' }),
       ).toBeInTheDocument()
       expect(request).not.toHaveBeenCalled()
 
@@ -187,32 +187,33 @@ describe('homepage requests', () => {
     expect(publicApi.baseRequest).toHaveBeenCalledTimes(5)
   })
 
-  it.each(['newRelease', 'topSellers', 'recommended'] as const)(
-    'displays failures from the %s section',
-    async (property) => {
-      vi.spyOn(publicApi, 'baseRequest').mockImplementation((_url, options) => {
-        const searchParams = options?.searchParams as
-          Record<string, unknown> | undefined
-        const fails = searchParams?.[property] === true
+  it.each([
+    BookCollection.Featured,
+    BookCollection.TopSellers,
+    BookCollection.Recommended,
+  ])('displays failures from the %s section', async (property) => {
+    vi.spyOn(publicApi, 'baseRequest').mockImplementation((_url, options) => {
+      const searchParams = options?.searchParams as
+        Record<string, unknown> | undefined
+      const fails = searchParams?.[property] === true
 
-        return ky.get('https://bookshop.test/mock', {
-          retry: 0,
-          fetch: () =>
-            Promise.resolve(
-              Response.json(fails ? { code: 'NOT_FOUND' } : [], {
-                status: fails ? 404 : 200,
-              }),
-            ),
-        })
+      return ky.get('https://bookshop.test/mock', {
+        retry: 0,
+        fetch: () =>
+          Promise.resolve(
+            Response.json(fails ? { code: 'NOT_FOUND' } : [], {
+              status: fails ? 404 : 200,
+            }),
+          ),
       })
+    })
 
-      renderHome()
+    renderHome()
 
-      const dialog = await screen.findByRole('dialog')
-      expect(dialog).toHaveTextContent(
-        "Couldn't load the shop. Please try again later.",
-      )
-      expect(dialog).toHaveTextContent('The requested item could not be found.')
-    },
-  )
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent(
+      "Couldn't load the shop. Please try again later.",
+    )
+    expect(dialog).toHaveTextContent('The requested item could not be found.')
+  })
 })

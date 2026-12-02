@@ -24,7 +24,7 @@ const book: Book = {
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {

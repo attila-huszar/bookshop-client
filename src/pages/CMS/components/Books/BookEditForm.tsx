@@ -46,7 +46,7 @@ const initialBookValues: BookFormValues = {
   price: 0,
   discount: 0,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 
 type Props = {
@@ -95,7 +95,7 @@ export const BookEditForm: FC<Props> = ({
         price: editedItem.price,
         discount: editedItem.discount,
         topSellers: editedItem.topSellers,
-        newRelease: editedItem.newRelease,
+        featured: editedItem.featured,
       }
     : initialBookValues
 
@@ -378,8 +378,8 @@ export const BookEditForm: FC<Props> = ({
               </div>
               <div>
                 <FormikField
-                  label={t('common.fields.newRelease')}
-                  name="newRelease"
+                  label={t('common.fields.featured')}
+                  name="featured"
                   type="checkbox"
                 />
               </div>

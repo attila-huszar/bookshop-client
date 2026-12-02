@@ -69,7 +69,7 @@
       "cover": "Cover",
       "imageUrl": "Image URL",
       "topSellers": "Top Sellers",
-      "newRelease": "New Release",
+      "featured": "Featured",
       "birth": "Birth",
       "death": "Death",
       "homeland": "Homeland",
@@ -113,8 +113,8 @@
     "cms": "CMS"
   },
   "home": {
-    "releases": "New Releases This Week",
-    "releasesDescription": "It's time to update your reading list with some of the latest and greatest releases in the literary world. From heart-pumping thrillers to captivating memoirs, this week's new releases offer something for everyone.",
+    "featured": "Featured Books",
+    "featuredDescription": "Explore a few picks from our catalogue, from timeless novels to short reads.",
     "findBook": "Find Your Next Read",
     "news": "News",
     "recommended": "Recommended for you",

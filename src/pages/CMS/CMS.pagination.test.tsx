@@ -73,7 +73,7 @@ const books: BookWithAuthorId[] = records.map((record) => ({
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }))
 const authors: Author[] = records.map((record) => ({
   ...record,

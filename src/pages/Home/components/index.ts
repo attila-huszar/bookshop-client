@@ -1,3 +1,3 @@
 export { News } from './News/News'
-export { Releases } from './Releases/Releases'
+export { Featured } from './Featured/Featured'
 export { TopSellers } from './TopSellers/TopSellers'

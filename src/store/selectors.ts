@@ -1,4 +1,5 @@
 import { createSelector } from '@reduxjs/toolkit'
+import { BookCollection } from '@/types'
 import { booksApi } from './api/booksApi'
 import { usersApi } from './api/usersApi'
 import type { RootState } from './store'
@@ -19,12 +20,12 @@ export const booksQueryArgs = createSelector(
 /** Combine errors from the three featured-book queries shown on the homepage. */
 export const homeBooksErrorSelector = createSelector(
   [
-    booksApi.endpoints.booksByProperty.select('newRelease'),
-    booksApi.endpoints.booksByProperty.select('topSellers'),
-    booksApi.endpoints.booksByProperty.select('recommended'),
+    booksApi.endpoints.booksByProperty.select(BookCollection.Featured),
+    booksApi.endpoints.booksByProperty.select(BookCollection.TopSellers),
+    booksApi.endpoints.booksByProperty.select(BookCollection.Recommended),
   ],
-  (releases, sellers, recommended) =>
-    releases.error ?? sellers.error ?? recommended.error,
+  (featured, sellers, recommended) =>
+    featured.error ?? sellers.error ?? recommended.error,
 )
 
 export const userSelector = createSelector(

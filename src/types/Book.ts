@@ -11,7 +11,7 @@ export type Book = {
   discount: number
   discountPrice: number
   topSellers: boolean
-  newRelease: boolean
+  featured: boolean
   createdAt?: string
   updatedAt?: string
 }
@@ -24,3 +24,9 @@ export type BookCreate = Omit<
 >
 
 export type BookUpdate = { id: number } & Partial<BookCreate>
+
+export const enum BookCollection {
+  Featured = 'featured',
+  TopSellers = 'topSellers',
+  Recommended = 'recommended',
+}

@@ -37,7 +37,7 @@ const book: BookWithAuthorId = {
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
   createdAt: '2026-10-01T10:00:00Z',
   updatedAt: '2026-10-01T10:00:00Z',
 }
@@ -291,6 +291,7 @@ describe('BookEditForm', () => {
         screen.getByRole('spinbutton', { name: 'Discount Price' }),
       ).toHaveValue(15)
 
+      await user.click(screen.getByRole('checkbox', { name: 'Featured' }))
       await user.click(screen.getByRole('button', { name: /Save/ }))
 
       const expected = {
@@ -305,7 +306,7 @@ describe('BookEditForm', () => {
         discount: 25,
         discountPrice: 15,
         topSellers: false,
-        newRelease: false,
+        featured: true,
       }
 
       await waitFor(() => {

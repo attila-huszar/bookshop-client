@@ -69,7 +69,7 @@
       "cover": "Borító",
       "imageUrl": "Kép URL-je",
       "topSellers": "Sikerkönyvek",
-      "newRelease": "Újdonság",
+      "featured": "Kiemelt",
       "birth": "Születés",
       "death": "Halálozás",
       "homeland": "Szülőföld",
@@ -113,8 +113,8 @@
     "cms": "Adminisztráció"
   },
   "home": {
-    "releases": "A hét újdonságai",
-    "releasesDescription": "Frissítse olvasmánylistáját az irodalom legújabb köteteivel! Az izgalmas thrillerektől a magával ragadó visszaemlékezésekig e heti újdonságaink között mindenki talál kedvére valót.",
+    "featured": "Kiemelt könyvek",
+    "featuredDescription": "Válogatás a kínálatunkból, a klasszikus regényektől a rövidebb olvasmányokig.",
     "findBook": "Találja meg következő olvasmányát",
     "news": "Hírek",
     "recommended": "Önnek ajánljuk",

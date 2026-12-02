@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { styled } from 'styled-components'
 import { media } from '@/styles/media.breakpoints'
 
-export const StyledReleases = styled.section`
+export const StyledFeatured = styled.section`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;

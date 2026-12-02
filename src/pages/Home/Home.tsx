@@ -4,7 +4,7 @@ import { homeBooksErrorSelector } from '@/store/selectors'
 import { InfoDialog } from '@/components/InfoDialog'
 import { Recommended } from '@/components/Recommended'
 import { useAppSelector } from '@/hooks/redux'
-import { News, Releases, TopSellers } from './components'
+import { Featured, News, TopSellers } from './components'
 
 export function Home() {
   const { t } = useTranslation()
@@ -21,7 +21,7 @@ export function Home() {
 
   return (
     <>
-      <Releases skipQuery={isRestoring} />
+      <Featured skipQuery={isRestoring} />
       <TopSellers skipQuery={isRestoring} />
       <Recommended skipQuery={isRestoring} />
       <News skipQuery={isRestoring} />

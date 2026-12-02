@@ -666,7 +666,7 @@ describe('checkout coordinator', () => {
         discount: 0,
         discountPrice: 12,
         topSellers: false,
-        newRelease: false,
+        featured: false,
       }),
     )
     const book = deferredResponse()
