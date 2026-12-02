@@ -52,10 +52,12 @@ export const FeaturedBooks = styled.ul`
   padding-block: 0.75rem;
 
   ${media.down('sm')`
+    --featured-book-gap: 0.75rem;
+
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: start;
-    gap: 0.75rem;
+    gap: var(--featured-book-gap);
     padding-block: 0.5rem 0;
   `}
 `
@@ -107,7 +109,7 @@ export const FeaturedBook = styled.li`
 export const FeaturedLink = styled(Link)`
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  gap: 0.875rem;
   color: inherit;
   border-radius: var(--border-radius);
 
@@ -140,8 +142,15 @@ export const CoverGlow = styled(CoverImage)`
   pointer-events: none;
   box-shadow: none;
   filter: blur(clamp(0.7rem, 2vi, 1.75rem)) saturate(1.4);
-  transform: scale(1.17);
+  transform: translateY(11%) scale(1.17, 0.95);
   opacity: 0.7;
+
+  ${media.down('sm')`
+    filter: blur(0.2rem) saturate(1.4);
+    transform: none;
+    clip-path: inset(calc(var(--featured-book-gap) / -2));
+    opacity: 0.5;
+  `}
 `
 
 export const FeaturedTitle = styled.span`
@@ -149,6 +158,7 @@ export const FeaturedTitle = styled.span`
   position: relative;
   color: var(--color-on-surface-variant);
   font-size: 0.875rem;
+  font-weight: 500;
   line-height: 1.2;
   text-align: center;
   hyphens: auto;
