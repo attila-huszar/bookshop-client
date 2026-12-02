@@ -11,15 +11,10 @@ import { ROUTE } from '@/routes/route'
 import { booksApi } from '@/store/api/booksApi'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
+import { showBookCoverPlaceholder } from '@/helpers/images'
 import { CacheTime, uiTiming } from '@/constants/time'
 import { validationLimits } from '@/constants/validation'
-import {
-  imagePlaceholder,
-  LinkIcon,
-  SearchIcon,
-  SpinnerIcon,
-  XMarkIcon,
-} from '@/assets/svg'
+import { LinkIcon, SearchIcon, SpinnerIcon, XMarkIcon } from '@/assets/svg'
 import {
   ClearButton,
   Dropdown,
@@ -215,9 +210,7 @@ export function Search() {
                       <MenuItem>
                         <img
                           src={book.imgUrl}
-                          onError={(e) =>
-                            (e.currentTarget.src = imagePlaceholder)
-                          }
+                          onError={showBookCoverPlaceholder}
                           alt=""
                           width="24"
                           height="24"

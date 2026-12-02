@@ -1,4 +1,4 @@
-import { type PropsWithChildren, useEffect, useRef, useState } from 'react'
+import { type PropsWithChildren, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import {
@@ -10,14 +10,16 @@ import { usePaymentTermsQuery } from '@/store/api/paymentsApi'
 import { userSelector } from '@/store/selectors'
 import { cancelCheckout } from '@/store/thunks/checkout'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
+import { useComponentLifetime } from '@/hooks/useComponentLifetime'
 import { useLanguage } from '@/hooks/useLanguage'
 import { usePaymentSubmit } from '@/hooks/usePaymentSubmit'
 import { areCartItemsEqual } from '@/helpers/cart'
 import { getApiError, getErrorMessage } from '@/helpers/errors'
 import { calculatePriceCents } from '@/helpers/pricing'
 import { defaultCurrency } from '@/constants/defaultValues'
-import type { ApiError, StripePaymentElementOptions } from '@/types'
+import type { ApiError } from '@/types'
 import { SpinnerIcon } from '@/assets/svg'
+import { paymentElementOptions } from '../../Checkout.constants'
 import {
   CheckoutActions,
   CheckoutButton,
@@ -26,18 +28,6 @@ import {
   CheckoutPanel,
   CheckoutSummary,
 } from '../../Checkout.style'
-
-const paymentElementOptions: StripePaymentElementOptions = {
-  layout: 'accordion',
-  business: {
-    name: 'Bookshop',
-  },
-  fields: {
-    billingDetails: {
-      email: 'never',
-    },
-  },
-}
 
 export function CheckoutForm({ children }: PropsWithChildren) {
   const { t, language, formatAmount } = useLanguage()
@@ -72,16 +62,7 @@ export function CheckoutForm({ children }: PropsWithChildren) {
   const receiptEmail = (userData?.email ?? linkEmail).trim()
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
-  const lifecycleRef = useRef<{ active: boolean } | null>(null)
-
-  useEffect(() => {
-    const lifecycle = { active: true }
-    lifecycleRef.current = lifecycle
-
-    return () => {
-      lifecycle.active = false
-    }
-  }, [])
+  const lifecycleRef = useComponentLifetime()
 
   const {
     handleSubmit,
@@ -268,17 +249,10 @@ export function CheckoutForm({ children }: PropsWithChildren) {
         <CheckoutButton
           type="submit"
           disabled={isPaymentBusy || !canSubmit}
-          aria-busy={isLoading}
+          loading={isLoading}
           $shadow
           id="submit">
-          {isLoading ? (
-            <span className="payment-submit-status">
-              <span className="spinner" aria-hidden="true" />
-              {t('checkout.submittingPayment')}
-            </span>
-          ) : (
-            orderButtonLabel
-          )}
+          {isLoading ? t('checkout.paymentInProgress') : orderButtonLabel}
         </CheckoutButton>
         {hasCartChanged && <p role="status">{t('checkout.basketChanged')}</p>}
         <CheckoutActions>
@@ -294,11 +268,12 @@ export function CheckoutForm({ children }: PropsWithChildren) {
           <CheckoutButton
             type="button"
             onClick={() => void handleCancel()}
-            disabled={isPaymentBusy}
+            disabled={isLoading}
+            loading={isCanceling}
             $color="neutral"
             $textSize="md">
             {isCanceling
-              ? t('checkout.canceling')
+              ? t('checkout.cancelInProgress')
               : cancelError
                 ? t('checkout.cancelRetry')
                 : t('checkout.cancel')}

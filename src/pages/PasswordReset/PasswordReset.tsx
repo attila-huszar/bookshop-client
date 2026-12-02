@@ -13,7 +13,6 @@ import { getApiError, getErrorMessage } from '@/helpers/errors'
 import { resetPasswordSchema } from '@/validation/userSchemas'
 import { passwordResetInitialValues } from '@/constants/defaultValues'
 import { AuthErrorCode } from '@/types/ApiError'
-import { SpinnerIcon } from '@/assets/svg'
 import { ButtonWrapper } from '@/styles/form.styles'
 import { StyledPasswordReset } from './PasswordReset.style'
 
@@ -121,12 +120,10 @@ function PasswordResetForm({ token }: { token: string | null }) {
         onSubmit={handleSubmit}>
         {({ isSubmitting }) => (
           <Form noValidate>
-            <p>
-              <label htmlFor="new-password">{t('auth.newPassword')}</label>
-            </p>
             <FormikField
               id="new-password"
               name="newPassword"
+              label={t('auth.newPassword')}
               placeholder={t('auth.newPassword')}
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
@@ -135,14 +132,10 @@ function PasswordResetForm({ token }: { token: string | null }) {
               disabled={isSubmitting}
               autoFocus
             />
-            <p>
-              <label htmlFor="confirm-new-password">
-                {t('auth.confirmNewPassword')}
-              </label>
-            </p>
             <FormikField
               id="confirm-new-password"
               name="newPasswordConfirmation"
+              label={t('auth.confirmNewPassword')}
               placeholder={t('auth.confirmNewPassword')}
               type={showPassword ? 'text' : 'password'}
               autoComplete="new-password"
@@ -151,8 +144,7 @@ function PasswordResetForm({ token }: { token: string | null }) {
               disabled={isSubmitting}
             />
             <ButtonWrapper>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <SpinnerIcon height={28} />}
+              <Button type="submit" loading={isSubmitting}>
                 {t('common.actions.submit')}
               </Button>
             </ButtonWrapper>

@@ -26,8 +26,8 @@ export function Menu() {
   })
 
   const prefetchShop = () => {
-    prefetchBooks(queryArgs)
-    prefetchOptions(undefined)
+    void prefetchBooks(queryArgs)
+    void prefetchOptions(undefined)
   }
 
   const prefetchShopOnHover = useDebouncedCallback(
@@ -39,6 +39,7 @@ export function Menu() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuId = useId()
   const menuRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   const closeMenu = () => {
     prefetchShopOnHover.cancel()
@@ -81,8 +82,17 @@ export function Menu() {
   )
 
   return (
-    <StyledMenu ref={menuRef}>
+    <StyledMenu
+      ref={menuRef}
+      onKeyDown={(event) => {
+        if (!isMobile && menuOpen && event.key === 'Escape') {
+          event.preventDefault()
+          closeMenu()
+          triggerRef.current?.focus()
+        }
+      }}>
       <IconButton
+        ref={triggerRef}
         type="button"
         aria-controls={menuId}
         aria-expanded={menuOpen}

@@ -101,7 +101,7 @@ export const RemoveAvatar = styled.button`
     opacity: 1;
   }
 
-  &:focus-visible {
+  &:is(:focus-visible, [aria-busy='true']) {
     opacity: 1;
   }
 

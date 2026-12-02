@@ -11,4 +11,7 @@ export type IconButtonTypes = React.DetailedHTMLProps<
   React.ButtonHTMLAttributes<HTMLButtonElement>,
   HTMLButtonElement
 > &
-  StyleTypes & { icon: React.ReactElement<React.SVGProps<SVGSVGElement>> }
+  StyleTypes & {
+    icon: React.ReactElement<React.SVGProps<SVGSVGElement>>
+    loading?: boolean
+  }

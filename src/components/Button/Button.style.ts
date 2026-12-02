@@ -108,7 +108,7 @@ export const StyledButton = styled.button<StyleTypes>`
     box-shadow: none;
   }
 
-  > div[role='img'] {
+  > span[role='img'] {
     display: flex;
     align-items: center;
     justify-content: center;

@@ -1,8 +1,8 @@
 import { styled } from 'styled-components'
-import { StyledButton } from '@/components/Button/Button.style'
+import { Button } from '@/components/Button'
 import { media } from '@/styles/media.breakpoints'
 
-export const CheckoutButton = styled(StyledButton).attrs({
+export const CheckoutButton = styled(Button).attrs({
   $size: 'lg',
   $textSize: 'lg',
 })`
@@ -159,30 +159,5 @@ export const CheckoutSummary = styled(CheckoutPanel)`
         line-height: 1.6;
       }
     `}
-  }
-
-  .payment-submit-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .spinner {
-    flex: none;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 2px solid currentColor;
-    border-radius: 50%;
-
-    @media (prefers-reduced-motion: no-preference) {
-      border-inline-end-color: transparent;
-      animation: loading 0.8s linear infinite;
-    }
-  }
-
-  @keyframes loading {
-    to {
-      transform: rotate(1turn);
-    }
   }
 `

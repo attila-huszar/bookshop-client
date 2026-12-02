@@ -3,13 +3,14 @@ import { useBooksByPropertyQuery } from '@/store/api/booksApi'
 import { Card } from '@/components/Card'
 import { SwiperComponent } from '@/components/SwiperComponent'
 import { CacheTime } from '@/constants/time'
+import { BookCollection } from '@/types'
 import { StyledRecommended } from './Recommended.style'
 
 export function Recommended({ skipQuery = false }: { skipQuery?: boolean }) {
   const { t } = useTranslation()
 
   const { data: booksRecommended = [] } = useBooksByPropertyQuery(
-    'recommended',
+    BookCollection.Recommended,
     {
       skip: skipQuery,
       refetchOnMountOrArgChange: CacheTime.FifteenMinutes,

@@ -1,7 +1,7 @@
 import { FC, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useClickOutside } from '@/hooks/useClickOutside'
-import { SpinnerIcon, XIcon } from '@/assets/svg'
+import { XIcon } from '@/assets/svg'
 import { DialogCloseButton } from '@/styles/dialog.styles'
 import { Button } from '../Button/Button'
 import type { ButtonColor } from '../Button/Button.types'
@@ -82,8 +82,7 @@ export const ConfirmDialog: FC<Props> = ({
         <Button
           onClick={handleConfirm}
           $color={buttonColor}
-          disabled={isLoading}>
-          {isLoading && <SpinnerIcon height={22} aria-hidden="true" />}
+          loading={isLoading}>
           {buttonText ?? t('common.actions.ok')}
         </Button>
       </div>

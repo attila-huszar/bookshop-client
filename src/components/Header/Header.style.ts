@@ -21,7 +21,7 @@ export const StyledHeader = styled.header`
     var(--color-surface-bright) 85%,
     transparent
   );
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(6px);
   z-index: 3;
 
   ${media.up('sm')`

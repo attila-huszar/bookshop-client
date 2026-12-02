@@ -1,11 +1,15 @@
 import { Provider } from 'react-redux'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { log } from '@/api/logs'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import { usersApi } from '@/store/api/usersApi'
 import { authSessionChangeCompleted } from '@/store/slices/auth'
-import { checkoutReady } from '@/store/slices/payment'
+import {
+  checkoutFailed,
+  checkoutReady,
+  checkoutStarted,
+} from '@/store/slices/payment'
 import { createAppStore } from '@/store/store'
 import {
   listenForCheckoutChanges,
@@ -17,6 +21,7 @@ import { localStorageAdapter } from '@/helpers/browserStorage'
 import { paymentIdKey } from '@/constants/keys'
 import { uiTiming } from '@/constants/time'
 import { UserRole } from '@/types'
+import { HttpErrorCode } from '@/types/ApiError'
 import * as checkoutComponents from './components'
 import { Checkout } from './Checkout'
 
@@ -111,6 +116,22 @@ describe('checkout session readiness', () => {
 
     expect(screen.getByText('Shipping form')).toBeInTheDocument()
     expect(screen.getByText('Payment form')).toBeInTheDocument()
+  })
+
+  it('shows a reload action for an invalid checkout response', () => {
+    store.dispatch(
+      checkoutStarted({ operationId: 'restore', phase: 'restoring' }),
+    )
+    store.dispatch(checkoutFailed({ code: HttpErrorCode.ResponseValidation }))
+    renderCheckout()
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Unable to load your checkout. Reload the page to try again.',
+    })
+    expect(
+      within(dialog).getByRole('button', { name: 'Reload Page' }),
+    ).toBeVisible()
+    expect(within(dialog).queryByText('Error')).not.toBeInTheDocument()
   })
 
   it('shows a Stripe return result without waiting for account details', async () => {

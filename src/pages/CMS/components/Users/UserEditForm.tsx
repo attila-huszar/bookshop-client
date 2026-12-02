@@ -7,10 +7,9 @@ import { Button } from '@/components/Button'
 import { CountrySelect } from '@/components/CountrySelect'
 import { FormikField } from '@/components/FormikField'
 import { getErrorMessage } from '@/helpers/errors'
-import { formatDate } from '@/helpers/formatDate'
+import { formatDateTime } from '@/helpers/formatting'
 import { userCreateSchema, userSchema } from '@/validation/userSchemas'
 import { type CmsUser, type CmsUserCreate, UserRole } from '@/types'
-import { SpinnerIcon } from '@/assets/svg'
 import {
   AddressBlock,
   FormButtons,
@@ -111,7 +110,7 @@ export const UserEditForm: FC<Props> = ({ editedItem, onClose, readOnly }) => {
                     <p>{t('common.fields.createdAt')}</p>
                     <span>
                       {editedItem.createdAt
-                        ? formatDate(editedItem.createdAt)
+                        ? formatDateTime(editedItem.createdAt)
                         : '—'}
                     </span>
                   </div>
@@ -119,7 +118,7 @@ export const UserEditForm: FC<Props> = ({ editedItem, onClose, readOnly }) => {
                     <p>{t('common.fields.updatedAt')}</p>
                     <span>
                       {editedItem.updatedAt
-                        ? formatDate(editedItem.updatedAt)
+                        ? formatDateTime(editedItem.updatedAt)
                         : '—'}
                     </span>
                   </div>
@@ -312,8 +311,8 @@ export const UserEditForm: FC<Props> = ({ editedItem, onClose, readOnly }) => {
               <Button
                 type="submit"
                 $size="sm"
-                disabled={!dirty || isSubmitting}>
-                {isSubmitting && <SpinnerIcon height={22} />}
+                disabled={!dirty}
+                loading={isSubmitting}>
                 {t('common.actions.save')}
               </Button>
             )}

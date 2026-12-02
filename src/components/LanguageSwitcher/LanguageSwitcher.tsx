@@ -3,9 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { languageStorageKey, shopLanguage, type ShopLanguage } from '@/i18n'
 import { IconButton } from '@/components/Button'
 import { localStorageAdapter } from '@/helpers/browserStorage'
-import { getFlagUrl } from '@/helpers/getFlagUrl'
+import { getCountryFlagUrl } from '@/helpers/images'
 import { languageOptions } from '@/constants/defaultValues'
-import { MenuLanguageButton, Switcher } from './LanguageSwitcher.style'
+import { SpinnerIcon } from '@/assets/svg'
+import {
+  FlagImage,
+  MenuLanguageButton,
+  Switcher,
+} from './LanguageSwitcher.style'
 
 export function LanguageSwitcher({
   variant = 'icon',
@@ -14,10 +19,13 @@ export function LanguageSwitcher({
 }) {
   const { t, i18n } = useTranslation()
   const selected = shopLanguage(i18n.resolvedLanguage)
-  const activeLanguage =
-    languageOptions.find((option) => option.language === selected) ??
-    languageOptions[0]
+  const flagCountry =
+    languageOptions.find((option) => option.language === selected)?.country ??
+    languageOptions[0].country
   const nextLanguage = selected === 'en' ? 'hu' : 'en'
+  const switchLabel = t('language.switchTo', {
+    language: t(`language.${nextLanguage}`),
+  })
   const [isLoading, setIsLoading] = useState(false)
   const [hasError, setHasError] = useState(false)
   const switching = useRef(false)
@@ -53,6 +61,19 @@ export function LanguageSwitcher({
     }
   }
 
+  const flag = (
+    <FlagImage
+      key={flagCountry}
+      src={getCountryFlagUrl(flagCountry)}
+      alt=""
+      width={24}
+      height={16}
+      onLoad={(event) => {
+        event.currentTarget.style.visibility = 'visible'
+      }}
+    />
+  )
+
   return (
     <Switcher $variant={variant} role="group" aria-label={t('language.label')}>
       {variant === 'icon' && (
@@ -60,41 +81,26 @@ export function LanguageSwitcher({
           type="button"
           $outline
           $color="var(--color-primary)"
-          aria-label={t('language.switchTo', {
-            language: t(`language.${nextLanguage}`),
-          })}
-          title={t('language.switchTo', {
-            language: t(`language.${nextLanguage}`),
-          })}
-          disabled={isLoading}
+          aria-label={switchLabel}
+          title={switchLabel}
+          loading={isLoading}
           onClick={() => void handleLanguageChange(nextLanguage)}
-          icon={
-            <img
-              src={getFlagUrl(activeLanguage.country)}
-              alt=""
-              width={24}
-              height={16}
-            />
-          }
+          icon={flag}
         />
       )}
       {variant === 'menu' && (
         <MenuLanguageButton
           type="button"
-          aria-label={t('language.switchTo', {
-            language: t(`language.${nextLanguage}`),
-          })}
-          title={t('language.switchTo', {
-            language: t(`language.${nextLanguage}`),
-          })}
+          aria-label={switchLabel}
+          title={switchLabel}
           disabled={isLoading}
+          aria-busy={isLoading}
           onClick={() => void handleLanguageChange(nextLanguage)}>
-          <img
-            src={getFlagUrl(activeLanguage.country)}
-            alt=""
-            width={24}
-            height={16}
-          />
+          {isLoading ? (
+            <SpinnerIcon width={24} height={16} aria-hidden="true" />
+          ) : (
+            flag
+          )}
           <span lang={selected}>{t(`language.${selected}`)}</span>
         </MenuLanguageButton>
       )}

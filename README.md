@@ -21,7 +21,7 @@ A React and TypeScript bookshop demo with a storefront, custom Stripe checkout, 
 
 ## Main capabilities
 
-- Browse books, authors, recommendations, new releases, and news.
+- Browse books, authors, featured books, recommendations, and news.
 - Search and filter the catalogue, and save a basket between visits.
 - Register, verify an account, reset a password, edit a profile, and view order history.
 - Check out as a guest or account holder using Stripe's Payment Element.

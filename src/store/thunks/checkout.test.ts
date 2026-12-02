@@ -15,6 +15,7 @@ import {
   localStorageAdapter,
   sessionStorageAdapter,
 } from '@/helpers/browserStorage'
+import { readCheckoutPaymentId } from '@/helpers/checkoutStorage'
 import { cartKey, paymentIdempotencyKey, paymentIdKey } from '@/constants/keys'
 import { checkoutRetryPolicy } from '@/constants/time'
 import type { PaymentIntentResponse } from '@/types'
@@ -22,7 +23,6 @@ import { HttpErrorCode, PaymentErrorCode } from '@/types/ApiError'
 import {
   cancelCheckout,
   completeCheckout,
-  getCheckoutPaymentId,
   listenForCheckoutChanges,
   recoverCheckout,
   resetCheckout,
@@ -228,7 +228,7 @@ describe('checkout coordinator', () => {
 
       await expect(old).resolves.toEqual({ type: 'stale' })
       expect(fetchMock).toHaveBeenCalledTimes(2)
-      expect(getCheckoutPaymentId()).toBe('pi_new')
+      expect(readCheckoutPaymentId()).toBe('pi_new')
       expect(store.getState().payment).toMatchObject({
         phase: 'ready',
         payment: session('pi_new'),
@@ -257,7 +257,7 @@ describe('checkout coordinator', () => {
     expect(requests[0]!.headers.get('Idempotency-Key')).toBe(
       'existing-retry-key',
     )
-    expect(getCheckoutPaymentId()).toBe('pi_test')
+    expect(readCheckoutPaymentId()).toBe('pi_test')
     expect(store.getState().payment.payment).toEqual(session())
 
     fetchMock.mockResolvedValueOnce(json(review))
@@ -279,7 +279,7 @@ describe('checkout coordinator', () => {
       operationId: null,
       payment: session(),
     })
-    expect(getCheckoutPaymentId()).toBe('pi_test')
+    expect(readCheckoutPaymentId()).toBe('pi_test')
     expect(Object.values(sessionStorage).join('')).not.toContain('_secret')
     expect(Object.values(localStorage).join('')).not.toContain('_secret')
     expect(localStorageAdapter.get(paymentIdempotencyKey)).toBeNull()
@@ -312,14 +312,14 @@ describe('checkout coordinator', () => {
       await expect(
         store.dispatch(startCheckout(payment)),
       ).rejects.toMatchObject({
-        code: HttpErrorCode.UnknownResponse,
+        code: HttpErrorCode.ResponseValidation,
       })
 
       expect(store.getState().payment).toMatchObject({
         phase: 'failed',
         payment: null,
       })
-      expect(getCheckoutPaymentId()).toBeNull()
+      expect(readCheckoutPaymentId()).toBeNull()
       expect(Object.values(sessionStorage).join('')).not.toContain('_secret')
     },
   )
@@ -373,7 +373,7 @@ describe('checkout coordinator', () => {
       ).resolves.toEqual({ type: 'existing', paymentId: 'pi_test' })
 
       expect(requests.map(({ method }) => method)).toEqual(['GET', 'GET'])
-      expect(getCheckoutPaymentId()).toBe('pi_test')
+      expect(readCheckoutPaymentId()).toBe('pi_test')
     },
   )
 
@@ -392,7 +392,7 @@ describe('checkout coordinator', () => {
       { id: 7, quantity: 2 },
       { id: 8, quantity: 1 },
     ])
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
   })
 
   it('accepts equal basket intent regardless of stored field order', async () => {
@@ -491,7 +491,7 @@ describe('checkout coordinator', () => {
     response.resolve(json(session()))
 
     await expect(pending).resolves.toEqual({ type: 'stale' })
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
     expect(store.getState().payment.phase).toBe('idle')
   })
 
@@ -504,7 +504,7 @@ describe('checkout coordinator', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
     expect(store.getState().cart.cartItems).toEqual([])
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
   })
 
   it('discards a create after another tab edits the basket before storage events arrive', async () => {
@@ -517,7 +517,7 @@ describe('checkout coordinator', () => {
     response.resolve(json(session()))
 
     await expect(pending).resolves.toEqual({ type: 'stale' })
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
     expect(store.getState().payment.phase).toBe('idle')
   })
 
@@ -584,11 +584,11 @@ describe('checkout coordinator', () => {
       await expect(first).resolves.toEqual({ type: 'stale' })
       expect(store.getState().payment.phase).toBe('creating')
       expect(localStorageAdapter.get(paymentIdempotencyKey)).toEqual(latestKey)
-      expect(getCheckoutPaymentId()).toBeNull()
+      expect(readCheckoutPaymentId()).toBeNull()
 
       latest.resolve(json(session('pi_new')))
       await second
-      expect(getCheckoutPaymentId()).toBe('pi_new')
+      expect(readCheckoutPaymentId()).toBe('pi_new')
     },
   )
 
@@ -604,7 +604,7 @@ describe('checkout coordinator', () => {
     old.resolve(json(session('pi_old')))
 
     await expect(first).resolves.toEqual({ type: 'stale' })
-    expect(getCheckoutPaymentId()).toBe('pi_new')
+    expect(readCheckoutPaymentId()).toBe('pi_new')
     expect(store.getState().payment.payment?.paymentId).toBe('pi_new')
   })
 
@@ -618,7 +618,7 @@ describe('checkout coordinator', () => {
     old.resolve(json(session()))
 
     await expect(pending).resolves.toEqual({ type: 'stale' })
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
     expect(store.getState().payment.phase).toBe('idle')
   })
 
@@ -666,7 +666,7 @@ describe('checkout coordinator', () => {
         discount: 0,
         discountPrice: 12,
         topSellers: false,
-        newRelease: false,
+        featured: false,
       }),
     )
     const book = deferredResponse()
@@ -706,7 +706,7 @@ describe('checkout coordinator', () => {
       phase: 'failed',
       error: { code: PaymentErrorCode.PriceConflict },
     })
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
   })
 
   it('does not refresh prices for unrelated 409 errors', async () => {
@@ -744,7 +744,7 @@ describe('checkout coordinator', () => {
       await expect(store.dispatch(restoreCheckout('pi_test'))).resolves.toEqual(
         { type: 'cleared' },
       )
-      expect(getCheckoutPaymentId()).toBeNull()
+      expect(readCheckoutPaymentId()).toBeNull()
       expect(store.getState().payment.phase).toBe('idle')
     },
   )
@@ -760,7 +760,7 @@ describe('checkout coordinator', () => {
       await expect(
         store.dispatch(restoreCheckout('pi_test')),
       ).rejects.toMatchObject({ code: HttpErrorCode.Internal })
-      expect(getCheckoutPaymentId()).toBe('pi_test')
+      expect(readCheckoutPaymentId()).toBe('pi_test')
       expect(store.getState().payment.phase).toBe('failed')
     },
   )
@@ -774,7 +774,22 @@ describe('checkout coordinator', () => {
     await expect(store.dispatch(restoreCheckout('pi_test'))).resolves.toEqual({
       type: 'cleared',
     })
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
+  })
+
+  it('reports an invalid restored session and keeps the safe ID', async () => {
+    store.dispatch(recoverCheckout('pi_test'))
+    fetchMock.mockResolvedValueOnce(json({ ...intent(), client_secret: null }))
+
+    await expect(
+      store.dispatch(restoreCheckout('pi_test')),
+    ).rejects.toMatchObject({ code: HttpErrorCode.ResponseValidation })
+    expect(store.getState().payment).toMatchObject({
+      phase: 'failed',
+      payment: null,
+      error: { code: HttpErrorCode.ResponseValidation },
+    })
+    expect(readCheckoutPaymentId()).toBe('pi_test')
   })
 
   it('uses the returned payment ID over the old checkout and retry key', () => {
@@ -799,7 +814,7 @@ describe('checkout coordinator', () => {
     old.resolve(json({}))
 
     await expect(pending).resolves.toEqual({ type: 'stale' })
-    expect(getCheckoutPaymentId()).toBe('pi_new')
+    expect(readCheckoutPaymentId()).toBe('pi_new')
   })
 
   it('cancels the active checkout and clears its state and safe ID', async () => {
@@ -808,7 +823,7 @@ describe('checkout coordinator', () => {
     await expect(store.dispatch(cancelCheckout('pi_test'))).resolves.toEqual({
       type: 'cleared',
     })
-    expect(getCheckoutPaymentId()).toBeNull()
+    expect(readCheckoutPaymentId()).toBeNull()
     expect(store.getState().payment.phase).toBe('idle')
   })
 
@@ -823,7 +838,7 @@ describe('checkout coordinator', () => {
     old.resolve(json(intent('pi_old')))
 
     await expect(pending).resolves.toEqual({ type: 'stale' })
-    expect(getCheckoutPaymentId()).toBe('pi_test')
+    expect(readCheckoutPaymentId()).toBe('pi_test')
   })
 
   it('lets only the latest restore commit when two callers share an ID', async () => {
@@ -859,7 +874,7 @@ describe('checkout coordinator', () => {
 
     expect((fetchMock.mock.calls[0]![0] as Request).signal.aborted).toBe(true)
     expect(store.getState().payment.phase).toBe('idle')
-    expect(getCheckoutPaymentId()).toBe('pi_test')
+    expect(readCheckoutPaymentId()).toBe('pi_test')
   })
 
   it('reuses matching ready state on a Stripe return, but respects an aborted navigation', async () => {

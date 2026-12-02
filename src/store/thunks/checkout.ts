@@ -1,4 +1,5 @@
 import type { Dispatch } from '@reduxjs/toolkit'
+import { ValidationError } from 'yup'
 import { paymentsApi } from '@/store/api/paymentsApi'
 import { cartItemsPurchased, cartRestored } from '@/store/slices/cart'
 import {
@@ -11,16 +12,17 @@ import {
 } from '@/store/slices/payment'
 import type { AppDispatch, RootState } from '@/store/store'
 import { refreshCartPrices } from '@/store/thunks/cart'
-import { localStorageAdapter } from '@/helpers/browserStorage'
 import { areCartItemsEqual, readStoredCart } from '@/helpers/cart'
-import { isPaymentProcessingOrSuccessful } from '@/helpers/checkout'
-import { getApiError, getApiErrorStatus, toAppError } from '@/helpers/errors'
 import {
+  clearCheckoutStorage,
   clearClientIdempotencyKey,
   getClientIdempotencyKey,
   isCurrentClientIdempotencyKey,
-  resetClientIdempotencyKey,
-} from '@/helpers/idempotency'
+  readCheckoutPaymentId,
+  writeCheckoutPaymentId,
+} from '@/helpers/checkoutStorage'
+import { getApiError, getApiErrorStatus, toAppError } from '@/helpers/errors'
+import { isPaymentProcessingOrSuccessful } from '@/helpers/paymentStatus'
 import { paymentSessionSchema } from '@/validation/paymentSchemas'
 import { cartKey, paymentIdKey } from '@/constants/keys'
 import { checkoutRetryPolicy } from '@/constants/time'
@@ -58,9 +60,6 @@ const withCheckoutLock = async <T>(callback: () => T) =>
     ? navigator.locks.request(checkoutLock, callback)
     : callback()
 
-export const getCheckoutPaymentId = () =>
-  localStorageAdapter.get<string>(paymentIdKey)
-
 // The current session lacks access, or the saved checkout is missing or gone.
 const unavailableCheckoutStatuses = [401, 403, 404, 410]
 
@@ -92,7 +91,7 @@ export function listenForCheckoutChanges(store: {
 
     if (
       state.payment.payment &&
-      state.payment.payment.paymentId !== getCheckoutPaymentId()
+      state.payment.payment.paymentId !== readCheckoutPaymentId()
     ) {
       // Do not remove the other tab's current ID or rotate its retry key.
       store.dispatch(checkoutSuperseded())
@@ -123,11 +122,10 @@ export function listenForCheckoutChanges(store: {
   }
 }
 
-/** The only writer of checkout IDs and accepted workflow transitions. */
+/** Clear shared checkout identity before resetting this tab's payment state. */
 export const resetCheckout =
   (onCleared?: () => void) => (dispatch: Dispatch) => {
-    localStorageAdapter.remove(paymentIdKey)
-    resetClientIdempotencyKey()
+    clearCheckoutStorage()
 
     try {
       // Navigation sees cleared storage before resetting state unmounts the form.
@@ -140,11 +138,11 @@ export const resetCheckout =
 /** Adopt a Stripe return before navigation strips its query parameters. */
 export const recoverCheckout =
   (stripePaymentId: string | null) => (dispatch: AppDispatch) => {
-    const stored = getCheckoutPaymentId()
+    const stored = readCheckoutPaymentId()
 
     if (stripePaymentId && stripePaymentId !== stored) {
       dispatch(resetCheckout())
-      localStorageAdapter.set(paymentIdKey, stripePaymentId)
+      writeCheckoutPaymentId(stripePaymentId)
 
       return stripePaymentId
     }
@@ -242,7 +240,7 @@ const runCheckout =
     const isRestoring = command.type === 'restoring'
     const signal = isRestoring ? command.signal : undefined
     signal?.throwIfAborted()
-    const storedPaymentId = getCheckoutPaymentId()
+    const storedPaymentId = readCheckoutPaymentId()
 
     if (!isCreating && storedPaymentId !== command.paymentId) {
       return { type: 'stale' }
@@ -278,7 +276,7 @@ const runCheckout =
         return false
       }
 
-      const sharedPaymentId = getCheckoutPaymentId()
+      const sharedPaymentId = readCheckoutPaymentId()
 
       // Another tab may already have accepted this same idempotent response.
       if (resolvedPaymentId && sharedPaymentId === resolvedPaymentId) {
@@ -355,10 +353,11 @@ const runCheckout =
           ),
         )
       } else if (result.type === 'ready') {
-        const { paymentId, paymentToken, amount } =
-          paymentSessionSchema.validateSync(result.payment)
+        const { paymentId, paymentToken, amount } = isRestoring
+          ? paymentSessionSchema.validateSync(result.payment)
+          : result.payment
 
-        localStorageAdapter.set(paymentIdKey, paymentId)
+        writeCheckoutPaymentId(paymentId)
         expectedPaymentId = paymentId
 
         if (clientIdempotencyKey) {
@@ -395,7 +394,10 @@ const runCheckout =
       }
 
       const failure = getApiError(error) ?? {
-        code: HttpErrorCode.UnknownResponse,
+        code:
+          isRestoring && error instanceof ValidationError
+            ? HttpErrorCode.ResponseValidation
+            : HttpErrorCode.UnknownResponse,
       }
 
       if (isCreating && failure.code === PaymentErrorCode.PriceConflict) {
@@ -438,7 +440,7 @@ export const startCheckout =
         order = await readCheckoutOrder(dispatch, paymentId)
       } catch (error) {
         if (
-          getCheckoutPaymentId() === paymentId &&
+          readCheckoutPaymentId() === paymentId &&
           isCheckoutUnavailable(getApiErrorStatus(error))
         ) {
           dispatch(resetCheckout())
@@ -447,7 +449,7 @@ export const startCheckout =
         throw error
       }
 
-      if (getCheckoutPaymentId() !== paymentId || !cartMatchesRequest()) {
+      if (readCheckoutPaymentId() !== paymentId || !cartMatchesRequest()) {
         return { type: 'stale' }
       }
 
@@ -490,7 +492,7 @@ export const startCheckout =
     }
 
     const selectCheckout = async () => {
-      const paymentId = getCheckoutPaymentId()
+      const paymentId = readCheckoutPaymentId()
 
       if (paymentId) {
         // Keep the lock through replacement so a second tab cannot cancel the
@@ -522,7 +524,7 @@ export const cancelCheckout =
 export const completeCheckout =
   (paymentId: string) =>
   async (dispatch: AppDispatch, getState: () => RootState) => {
-    if (getCheckoutPaymentId() !== paymentId) {
+    if (readCheckoutPaymentId() !== paymentId) {
       return
     }
 
@@ -533,7 +535,7 @@ export const completeCheckout =
     }
 
     const finish = () => {
-      if (getCheckoutPaymentId() !== paymentId) {
+      if (readCheckoutPaymentId() !== paymentId) {
         return
       }
 

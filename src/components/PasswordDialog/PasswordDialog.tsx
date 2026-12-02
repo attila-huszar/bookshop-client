@@ -1,4 +1,4 @@
-import { useImperativeHandle, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Form, Formik } from 'formik'
 import { useUpdateUserProfileMutation } from '@/store/api/usersApi'
@@ -9,7 +9,7 @@ import { useClickOutside } from '@/hooks/useClickOutside'
 import { getErrorMessage } from '@/helpers/errors'
 import { accountPasswordSchema } from '@/validation/userSchemas'
 import { passwordChangeInitialValues } from '@/constants/defaultValues'
-import { SpinnerIcon, XIcon } from '@/assets/svg'
+import { XIcon } from '@/assets/svg'
 import {
   DialogBody,
   DialogCloseButton,
@@ -18,56 +18,45 @@ import {
 import { ButtonWrapper } from '@/styles/form.styles'
 import { StyledPasswordDialog } from './PasswordDialog.style'
 
-type PasswordDialogHandle = {
-  showModal: () => void
-  close: () => void
+type Props = {
+  email: string
+  ref: React.RefObject<HTMLDialogElement | null>
 }
-
-type Props = { email: string; ref: React.Ref<PasswordDialogHandle> }
 
 export function PasswordDialog({ email, ref }: Props) {
   const { t, i18n } = useTranslation()
-
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
   const [showPassword, setShowPassword] = useState(false)
   const [updateUserProfile, passwordUpdate] = useUpdateUserProfileMutation()
 
-  useImperativeHandle(ref, () => ({
-    showModal: () => dialogRef.current?.showModal(),
-    close: () => dialogRef.current?.close(),
-  }))
-
   const handleClose = () => {
-    dialogRef.current?.close()
+    ref.current?.close()
   }
 
-  useClickOutside(dialogRef, handleClose)
+  useClickOutside(ref, handleClose)
 
   const handleSubmit = async (
-    values: {
-      currentPassword: string
-      newPassword: string
-      newPasswordConfirmation: string
-    },
+    values: typeof passwordChangeInitialValues,
     actions: { resetForm: () => void },
   ) => {
-    if (values.currentPassword !== values.newPassword) {
-      try {
-        await updateUserProfile({
-          password: values.newPassword,
-          currentPassword: values.currentPassword,
-        }).unwrap()
-        handleClose()
-        actions.resetForm()
-        toast.success(i18n.t('auth.passwordChanged'))
-      } catch (error) {
-        toast.error(
-          getErrorMessage(error, i18n.t('auth.passwordChangeError')),
-          { id: 'password-change-fail' },
-        )
-      }
-    } else {
+    if (values.currentPassword === values.newPassword) {
       toast.error(t('auth.passwordDifferent'), {
+        id: 'password-change-fail',
+      })
+
+      return
+    }
+
+    try {
+      await updateUserProfile({
+        password: values.newPassword,
+        currentPassword: values.currentPassword,
+      }).unwrap()
+      handleClose()
+      actions.resetForm()
+      toast.success(i18n.t('auth.passwordChanged'))
+    } catch (error) {
+      toast.error(getErrorMessage(error, i18n.t('auth.passwordChangeError')), {
         id: 'password-change-fail',
       })
     }
@@ -75,13 +64,11 @@ export function PasswordDialog({ email, ref }: Props) {
 
   return (
     <StyledPasswordDialog
-      ref={dialogRef}
-      role="dialog"
-      aria-modal
+      ref={ref}
       onCancel={handleClose}
-      aria-label={t('auth.changePassword')}>
+      aria-labelledby={titleId}>
       <DialogHeader>
-        <h2>{t('auth.changePassword')}</h2>
+        <h2 id={titleId}>{t('auth.changePassword')}</h2>
         <DialogCloseButton
           type="button"
           aria-label={t('common.actions.close')}
@@ -104,27 +91,27 @@ export function PasswordDialog({ email, ref }: Props) {
                 value={email}
                 autoComplete="username"
               />
-              <p>{t('auth.currentPassword')}</p>
               <FormikField
                 name="currentPassword"
+                label={t('auth.currentPassword')}
                 placeholder={t('auth.currentPassword')}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 showPassword={showPassword}
                 setShowPassword={setShowPassword}
               />
-              <p>{t('auth.newPassword')}</p>
               <FormikField
                 name="newPassword"
+                label={t('auth.newPassword')}
                 placeholder={t('auth.newPassword')}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
                 showPassword={showPassword}
                 setShowPassword={setShowPassword}
               />
-              <p>{t('auth.confirmNewPassword')}</p>
               <FormikField
                 name="newPasswordConfirmation"
+                label={t('auth.confirmNewPassword')}
                 placeholder={t('auth.confirmNewPassword')}
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
@@ -132,8 +119,7 @@ export function PasswordDialog({ email, ref }: Props) {
                 setShowPassword={setShowPassword}
               />
               <ButtonWrapper>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting && <SpinnerIcon height={28} />}
+                <Button type="submit" loading={isSubmitting}>
                   {t('common.actions.submit')}
                 </Button>
               </ButtonWrapper>

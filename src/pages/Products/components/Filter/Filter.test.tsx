@@ -61,7 +61,9 @@ describe('Filter', () => {
       screen.getByRole('spinbutton', { name: 'Maximum price' }),
     ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /reset/i })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Clear all filters' }),
+    ).toBeInTheDocument()
   })
 
   it('waits quietly for filter options and displays controls when they arrive', async () => {
@@ -138,7 +140,9 @@ describe('Filter', () => {
     )
     renderFilter()
 
-    await userEvent.click(screen.getByRole('button', { name: /reset/i }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clear all filters' }),
+    )
 
     expect(booksQueryArgs(store.getState()).criteria).toBeUndefined()
     expect(store.getState().books.booksFilters.active).toEqual({

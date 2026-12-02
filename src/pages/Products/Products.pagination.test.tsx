@@ -31,7 +31,7 @@ const book: Book = {
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 
 let store: ReturnType<typeof createAppStore>

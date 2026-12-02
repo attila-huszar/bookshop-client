@@ -1,4 +1,4 @@
-import { useId, useImperativeHandle, useRef } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Form, Formik } from 'formik'
 import { postPasswordReset } from '@/api/users'
@@ -8,7 +8,7 @@ import { FormikField } from '@/components/FormikField'
 import { useClickOutside } from '@/hooks/useClickOutside'
 import { getErrorMessage } from '@/helpers/errors'
 import { forgotPasswordSchema } from '@/validation/userSchemas'
-import { SpinnerIcon, XIcon } from '@/assets/svg'
+import { XIcon } from '@/assets/svg'
 import {
   DialogBody,
   DialogCloseButton,
@@ -17,34 +17,20 @@ import {
 import { ButtonWrapper } from '@/styles/form.styles'
 import { StyledForgotPassword } from './ForgotPassword.style'
 
-type PasswordDialogHandle = {
-  showModal: () => void
-  close: () => void
-}
-
-type Props = { ref: React.Ref<PasswordDialogHandle> }
+type Props = { ref: React.RefObject<HTMLDialogElement | null> }
 
 export function ForgotPassword({ ref }: Props) {
   const { t, i18n } = useTranslation()
   const titleId = useId()
 
-  const forgotPassRef = useRef<HTMLDialogElement>(null)
-
-  useImperativeHandle(ref, () => ({
-    showModal: () => forgotPassRef.current?.showModal(),
-    close: () => forgotPassRef.current?.close(),
-  }))
-
   const handleClose = () => {
-    forgotPassRef.current?.close()
+    ref.current?.close()
   }
 
-  useClickOutside(forgotPassRef, handleClose)
+  useClickOutside(ref, handleClose)
 
   const handleSubmit = async (
-    values: {
-      email: string
-    },
+    values: { email: string },
     actions: { resetForm: () => void },
   ) => {
     try {
@@ -65,7 +51,7 @@ export function ForgotPassword({ ref }: Props) {
 
   return (
     <StyledForgotPassword
-      ref={forgotPassRef}
+      ref={ref}
       aria-labelledby={titleId}
       onCancel={handleClose}>
       <Formik
@@ -97,8 +83,7 @@ export function ForgotPassword({ ref }: Props) {
                   autoComplete="email"
                 />
                 <ButtonWrapper>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && <SpinnerIcon height={28} />}
+                  <Button type="submit" loading={isSubmitting}>
                     {t('auth.sendEmail')}
                   </Button>
                 </ButtonWrapper>

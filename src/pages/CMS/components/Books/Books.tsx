@@ -8,8 +8,9 @@ import { IconButton } from '@/components/Button'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
 import { useCmsPagination } from '@/hooks/useCmsPagination'
+import { showBookCoverPlaceholder } from '@/helpers/images'
 import { type CMSOutletContext, CmsTab } from '@/types'
-import { EditIcon, imagePlaceholder } from '@/assets/svg'
+import { EditIcon } from '@/assets/svg'
 import {
   LoadingContainer,
   StyledTable,
@@ -160,10 +161,7 @@ export const Books = () => {
                     {book.imgUrl && (
                       <img
                         src={book.imgUrl}
-                        onError={(e) => {
-                          const target = e.currentTarget
-                          target.src = imagePlaceholder
-                        }}
+                        onError={showBookCoverPlaceholder}
                         alt={book.title}
                         height={32}
                       />

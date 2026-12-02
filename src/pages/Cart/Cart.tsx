@@ -18,9 +18,11 @@ import { Loading } from '@/components/Loading'
 import { Price } from '@/components/Price'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useCart } from '@/hooks/useCart'
+import { useComponentLifetime } from '@/hooks/useComponentLifetime'
 import { useLanguage } from '@/hooks/useLanguage'
-import { enforceMinMax } from '@/helpers/enforceMinMax'
 import { getErrorMessage } from '@/helpers/errors'
+import { showBookCoverPlaceholder } from '@/helpers/images'
+import { clampNumberInput } from '@/helpers/numberInput'
 import { calculatePriceCents } from '@/helpers/pricing'
 import {
   defaultCurrencySymbol,
@@ -31,10 +33,8 @@ import {
   BinIcon,
   CartEmptyIcon,
   CartIcon,
-  imagePlaceholder,
   MinusIcon,
   PlusIcon,
-  SpinnerIcon,
 } from '@/assets/svg'
 import {
   Book,
@@ -73,16 +73,7 @@ export function Cart() {
     isStartingCheckout || paymentIsLoading || isRestoringOrCanceling
   const checkoutDisabled = isCheckoutBusy || isFetching || isRestoringSession
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const lifecycleRef = useRef<{ active: boolean } | null>(null)
-
-  useEffect(() => {
-    const lifecycle = { active: true }
-    lifecycleRef.current = lifecycle
-
-    return () => {
-      lifecycle.active = false
-    }
-  }, [])
+  const lifecycleRef = useComponentLifetime()
 
   useEffect(() => {
     if (isCheckoutBusy) {
@@ -111,7 +102,7 @@ export function Cart() {
     cartItem: Cart,
     event: ChangeEvent<HTMLInputElement>,
   ) => {
-    const newQuantity = enforceMinMax(event.target)
+    const newQuantity = clampNumberInput(event.target)
     dispatch(cartQuantitySet({ cartItem: { id: cartItem.id }, newQuantity }))
   }
 
@@ -203,9 +194,7 @@ export function Cart() {
                     <img
                       src={item.imgUrl}
                       alt={item.title}
-                      onError={(e) =>
-                        ((e.target as HTMLImageElement).src = imagePlaceholder)
-                      }
+                      onError={showBookCoverPlaceholder}
                     />
                   </ImageWrapper>
                   <p>{item.title}</p>
@@ -304,7 +293,8 @@ export function Cart() {
           <Button
             onClick={() => void handleCheckout()}
             disabled={checkoutDisabled}
-            $icon={isCheckoutBusy ? <SpinnerIcon /> : <CartIcon />}
+            $icon={<CartIcon />}
+            loading={isCheckoutBusy}
             $shadow>
             {isCheckoutBusy ? t('cart.checkingOut') : t('checkout.title')}
           </Button>

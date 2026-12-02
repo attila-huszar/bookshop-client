@@ -36,7 +36,7 @@ describe('EmptyFilterResults', () => {
       </Provider>,
     )
 
-  it('should render the component with icon, message, and reset button', () => {
+  it('renders the empty results message and clear all filters button', () => {
     renderEmptyResults()
 
     expect(
@@ -44,7 +44,7 @@ describe('EmptyFilterResults', () => {
     ).toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: /reset filters/i }),
+      screen.getByRole('button', { name: 'Clear all filters' }),
     ).toBeInTheDocument()
 
     expect(screen.getByRole('img', { name: /no results/i })).toBeInTheDocument()
@@ -69,8 +69,9 @@ describe('EmptyFilterResults', () => {
     store.dispatch(setBooksCurrentPage(3))
     renderEmptyResults()
 
-    const resetButton = screen.getByRole('button', { name: /reset filters/i })
-    await userEvent.click(resetButton)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Clear all filters' }),
+    )
 
     expect(booksQueryArgs(store.getState()).criteria).toBeUndefined()
     expect(store.getState().books.booksCurrentPage).toBe(1)

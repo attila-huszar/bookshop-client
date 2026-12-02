@@ -1,32 +1,30 @@
-import { type SubmitEvent, useEffect, useRef, useState } from 'react'
+import { type SubmitEvent, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useElements, useStripe } from '@stripe/react-stripe-js'
-import type { ParseKeys } from 'i18next'
+import type { ParseKeys, TFunction } from 'i18next'
 import { ROUTE } from '@/routes/route'
 import {
   useAcceptPaymentTermsMutation,
   useLazyPaymentQuery,
 } from '@/store/api/paymentsApi'
 import { checkoutSuperseded } from '@/store/slices/payment'
-import { getCheckoutPaymentId } from '@/store/thunks/checkout'
 import { areCartItemsEqual, readStoredCart } from '@/helpers/cart'
-import {
-  checkoutQueryParams,
-  getStripePaymentErrorMessage,
-  isPaymentProcessingOrSuccessful,
-  isRetryableStripeError,
-} from '@/helpers/checkout'
+import { readCheckoutPaymentId } from '@/helpers/checkoutStorage'
 import { getApiError, getErrorMessage } from '@/helpers/errors'
+import { isPaymentProcessingOrSuccessful } from '@/helpers/paymentStatus'
 import { baseURL } from '@/constants/envConfig'
+import { checkoutQueryParams } from '@/constants/payment'
 import type {
   ApiError,
   CartItem,
   CheckoutTerms,
   ErrorCode,
   StripeError,
+  StripeErrorType,
 } from '@/types'
 import { HttpErrorCode, TermsErrorCode } from '@/types/ApiError'
 import { useAppDispatch } from './redux'
+import { useComponentLifetime } from './useComponentLifetime'
 import { useLanguage } from './useLanguage'
 
 const retryableApiCodes: readonly ErrorCode[] = [
@@ -37,6 +35,34 @@ const retryableApiCodes: readonly ErrorCode[] = [
   HttpErrorCode.UnknownResponse,
   TermsErrorCode.Unavailable,
 ]
+
+const retryableStripeErrorTypes: readonly StripeErrorType[] = [
+  'api_connection_error',
+  'api_error',
+  'rate_limit_error',
+]
+
+function getStripePaymentErrorMessage(
+  error: Pick<StripeError, 'type' | 'message'>,
+  t: TFunction,
+): string {
+  switch (error.type) {
+    case 'card_error':
+    case 'validation_error':
+      return error.message ?? t(`payment.errors.${error.type}`)
+
+    case 'rate_limit_error':
+    case 'api_connection_error':
+    case 'api_error':
+    case 'authentication_error':
+    case 'invalid_request_error':
+    case 'idempotency_error':
+      return t(`payment.errors.${error.type}`)
+
+    default:
+      return error.message ?? t('common.unexpectedError')
+  }
+}
 
 type SubmissionError = {
   messageKey?: ParseKeys
@@ -64,24 +90,15 @@ export function usePaymentSubmit(input: PaymentSubmitInput) {
     useState<SubmissionError | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const submitting = useRef(false)
-  const lifecycleRef = useRef<{ active: boolean } | null>(null)
+  const lifecycleRef = useComponentLifetime()
   const [acceptTerms] = useAcceptPaymentTermsMutation()
   const [retrievePayment] = useLazyPaymentQuery()
   const { email, paymentId, orderItems, terms, termsAccepted } = input
 
-  useEffect(() => {
-    const lifecycle = { active: true }
-    lifecycleRef.current = lifecycle
-
-    return () => {
-      lifecycle.active = false
-    }
-  }, [])
-
   const recoverPaymentStatus = async (error: StripeError) => {
     if (
       error.code !== 'payment_intent_unexpected_state' &&
-      !isRetryableStripeError(error.type)
+      !retryableStripeErrorTypes.includes(error.type)
     ) {
       return
     }
@@ -114,7 +131,7 @@ export function usePaymentSubmit(input: PaymentSubmitInput) {
     }
 
     const checkActivePayment = () => {
-      if (getCheckoutPaymentId() === paymentId) {
+      if (readCheckoutPaymentId() === paymentId) {
         return true
       }
 
@@ -202,7 +219,9 @@ export function usePaymentSubmit(input: PaymentSubmitInput) {
           stripeError: error
             ? { type: error.type, message: error.message }
             : undefined,
-          retryable: error ? isRetryableStripeError(error.type) : false,
+          retryable: error
+            ? retryableStripeErrorTypes.includes(error.type)
+            : false,
         })
 
         return

@@ -13,6 +13,7 @@ import { createAppStore } from '@/store/store'
 import { startCheckout } from '@/store/thunks/checkout'
 import { toast } from '@/components/AppToaster'
 import { useCart } from '@/hooks/useCart'
+import { toAppError } from '@/helpers/errors'
 import { HttpErrorCode } from '@/types/ApiError'
 import { Cart } from './Cart'
 
@@ -218,15 +219,24 @@ describe('Cart', () => {
     expect(navigate).toHaveBeenCalledWith('/checkout')
   })
 
-  it('reports failed creation at display time', async () => {
-    vi.mocked(startCheckout).mockImplementation(
-      () => () => Promise.reject(new Error('Offline')),
-    )
-    renderCart()
-    await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
+  it.each([
+    { failure: new Error('Offline'), message: 'Offline' },
+    {
+      failure: toAppError({ code: HttpErrorCode.ResponseValidation }),
+      message: 'Unable to open checkout. Please try again.',
+    },
+  ])(
+    'shows "$message" for a failed checkout attempt',
+    async ({ failure, message }) => {
+      vi.mocked(startCheckout).mockImplementation(
+        () => () => Promise.reject(failure),
+      )
+      renderCart()
+      await userEvent.click(screen.getByRole('button', { name: 'Checkout' }))
 
-    expect(toast.error).toHaveBeenCalledWith('Offline', { id: 'payment-error' })
-  })
+      expect(toast.error).toHaveBeenCalledWith(message, { id: 'payment-error' })
+    },
+  )
 
   it('does not report an old error after leaving Cart', async () => {
     let fail!: (error: Error) => void

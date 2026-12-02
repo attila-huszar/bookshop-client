@@ -28,7 +28,7 @@ import { CheckoutForm } from '@/pages/Checkout/components/CheckoutForm/CheckoutF
 import { getErrorMessage } from '@/helpers/errors'
 import { CacheTime } from '@/constants/time'
 import type { Book, BookWithAuthorId, Filters } from '@/types'
-import { UserRole } from '@/types'
+import { BookCollection, UserRole } from '@/types'
 import { booksQueryArgs, userSelector } from '../selectors'
 import { authSessionChangeCompleted } from '../slices/auth'
 import { applyBooksFilters } from '../slices/books'
@@ -66,7 +66,7 @@ const book: Book = {
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 
 const cmsBook: BookWithAuthorId = { ...book, authorId: 1 }
@@ -707,7 +707,7 @@ describe('server-data cache', () => {
   it('refreshes retained recommendations after a CMS book edit even with focus/reconnect refetch disabled', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(jsonResponse([book])))
     const query = store.dispatch(
-      booksApi.endpoints.booksByProperty.initiate('recommended', {
+      booksApi.endpoints.booksByProperty.initiate(BookCollection.Recommended, {
         subscriptionOptions: {
           refetchOnFocus: false,
           refetchOnReconnect: false,
@@ -737,7 +737,7 @@ describe('server-data cache', () => {
       .unwrap()
     await vi.waitFor(() => {
       expect(
-        booksApi.endpoints.booksByProperty.select('recommended')(
+        booksApi.endpoints.booksByProperty.select(BookCollection.Recommended)(
           store.getState(),
         ).data?.[0]?.title,
       ).toBe(changed.title)
@@ -1021,15 +1021,15 @@ it('reuses public queries on focus and refreshes a subscribed profile', async ()
   const prefetchOptions = { ifOlderThan: CacheTime.FiveMinutes }
   fetchMock.mockResolvedValueOnce(jsonResponse([book]))
   await store
-    .dispatch(booksApi.endpoints.booksByProperty.initiate('newRelease'))
+    .dispatch(
+      booksApi.endpoints.booksByProperty.initiate(BookCollection.Featured),
+    )
     .unwrap()
 
-  store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
-  await waitFor(() => {
-    expect(
-      booksApi.endpoints.book.select(book.id)(store.getState()).data,
-    ).toEqual(book)
-  })
+  await store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
+  expect(
+    booksApi.endpoints.book.select(book.id)(store.getState()).data,
+  ).toEqual(book)
 
   fetchMock.mockResolvedValueOnce(jsonResponse(profile))
   await store
@@ -1044,7 +1044,7 @@ it('reuses public queries on focus and refreshes a subscribed profile', async ()
   fetchMock.mockResolvedValueOnce(jsonResponse(profile))
   store.dispatch(bookshopApi.internalActions.onFocusLost())
   store.dispatch(bookshopApi.internalActions.onFocus())
-  store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
+  await store.dispatch(booksApi.util.prefetch('book', book.id, prefetchOptions))
   await Promise.all(store.dispatch(bookshopApi.util.getRunningQueriesThunk()))
 
   expect(
@@ -1055,13 +1055,17 @@ it('reuses public queries on focus and refreshes a subscribed profile', async ()
 })
 
 describe('Ky adapter', () => {
-  it.each(['newRelease', 'topSellers', 'recommended'] as const)(
+  it.each([
+    [BookCollection.Featured, 'featured'],
+    [BookCollection.TopSellers, 'topSellers'],
+    [BookCollection.Recommended, 'recommended'],
+  ] as const)(
     'requests %s through the books collection with a query flag',
-    async (property) => {
+    async (collection, flag) => {
       fetchMock.mockResolvedValueOnce(jsonResponse([book]))
       const result = await store
         .dispatch(
-          booksApi.endpoints.booksByProperty.initiate(property, {
+          booksApi.endpoints.booksByProperty.initiate(collection, {
             subscribe: false,
           }),
         )
@@ -1071,7 +1075,7 @@ describe('Ky adapter', () => {
 
       expect(url.pathname).toBe('/api/books')
       expect(Object.fromEntries(url.searchParams)).toEqual({
-        [property]: 'true',
+        [flag]: 'true',
       })
       expect(request.headers.has('authorization')).toBe(false)
       expect(result).toEqual([book])

@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from '@/components/Button'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
+import { getPageCount } from '@/helpers/pagination'
 import { uiTiming } from '@/constants/time'
 import { CaretLeftEndIcon, CaretLeftIcon, EllipsisIcon } from '@/assets/svg'
 import { PageSelectButton, StyledPagination } from './Pagination.style'
@@ -24,7 +25,7 @@ export function Pagination({
   onPagePrefetch,
 }: PaginationProps) {
   const { t } = useTranslation()
-  const totalPages = Math.ceil(total / itemsPerPage)
+  const totalPages = getPageCount(total, itemsPerPage)
 
   const prefetchPage = (page: number) => {
     if (page >= 1 && page <= totalPages && page !== currentPage) {

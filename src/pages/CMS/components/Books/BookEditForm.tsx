@@ -8,15 +8,15 @@ import { Alert } from '@/components/Alert'
 import { toast } from '@/components/AppToaster'
 import { Button, IconButton } from '@/components/Button'
 import { FormikField } from '@/components/FormikField'
-import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
 import { getErrorMessage } from '@/helpers/errors'
-import { formatDate } from '@/helpers/formatDate'
+import { formatDateTime } from '@/helpers/formatting'
 import { calculatePriceCents } from '@/helpers/pricing'
 import { IMAGE_ACCEPT, validateImageFile } from '@/validation/fileSchemas'
 import { bookSchema } from '@/validation/productSchemas'
 import { newBookPublishYear } from '@/constants/catalogue'
+import { uiTiming } from '@/constants/time'
 import type { BookCreate, BookWithAuthorId } from '@/types'
-import { SpinnerIcon, UploadIcon } from '@/assets/svg'
+import { UploadIcon } from '@/assets/svg'
 import {
   BookGenreRow,
   BookSettingsRow,
@@ -26,6 +26,7 @@ import {
   MetadataBlock,
   Row,
 } from '../../styles'
+import { BookCoverPreview } from './BookCoverPreview'
 
 type NumericBookField = 'publishYear' | 'rating' | 'price' | 'discount'
 type BookFormValues = Omit<
@@ -45,7 +46,7 @@ const initialBookValues: BookFormValues = {
   price: 0,
   discount: 0,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 
 type Props = {
@@ -68,8 +69,6 @@ export const BookEditForm: FC<Props> = ({
     isLoading: authorsLoading,
     error: authorsError,
   } = useCmsAuthorsQuery()
-  const [showBookCover, setShowBookCover] = useState<boolean>(false)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const productImageInputRef = useRef<HTMLInputElement>(null)
   const [isUploading, setIsUploading] = useState(false)
   const uploadInFlight = useRef(false)
@@ -96,23 +95,9 @@ export const BookEditForm: FC<Props> = ({
         price: editedItem.price,
         discount: editedItem.discount,
         topSellers: editedItem.topSellers,
-        newRelease: editedItem.newRelease,
+        featured: editedItem.featured,
       }
     : initialBookValues
-
-  const handleMouseMove = (
-    e: React.MouseEvent<HTMLInputElement, MouseEvent>,
-  ) => {
-    const target = e.target as HTMLInputElement
-    const rect = target.getBoundingClientRect()
-
-    setMousePos({
-      x: e.clientX - rect.left,
-      y: rect.height,
-    })
-  }
-
-  const debouncedMouseMove = useDebouncedCallback(handleMouseMove, 10)
 
   const handleProductImageClick = () => {
     productImageInputRef.current?.click()
@@ -148,25 +133,30 @@ export const BookEditForm: FC<Props> = ({
 
     uploadInFlight.current = true
     setIsUploading(true)
-    toast.loading(t('cms.uploadingImage'), { id: uploadToastId })
 
     try {
-      const result = await uploadProductImage(formData)
+      await toast.promise(
+        async () => {
+          const { url } = await uploadProductImage(formData)
 
-      if (!mounted.current) {
-        toast.dismiss(uploadToastId)
-
-        return
-      }
-
-      await setFieldValue('imgUrl', result.url)
-      toast.success(i18n.t('cms.imageUploaded'), {
-        id: uploadToastId,
-      })
-    } catch (error) {
-      toast.error(getErrorMessage(error, i18n.t('cms.imageError')), {
-        id: uploadToastId,
-      })
+          if (mounted.current) {
+            await setFieldValue('imgUrl', url)
+          }
+        },
+        {
+          loading: t('cms.uploadingImage'),
+          success: () => (mounted.current ? i18n.t('cms.imageUploaded') : null),
+          error: (error: unknown) =>
+            getErrorMessage(error, i18n.t('cms.imageError')),
+        },
+        {
+          id: uploadToastId,
+          duration: uiTiming.toastDurationMs,
+          loading: { duration: Infinity },
+        },
+      )
+    } catch {
+      return
     } finally {
       uploadInFlight.current = false
 
@@ -236,7 +226,7 @@ export const BookEditForm: FC<Props> = ({
                     <p>{t('common.fields.createdAt')}</p>
                     <span>
                       {editedItem.createdAt
-                        ? formatDate(editedItem.createdAt)
+                        ? formatDateTime(editedItem.createdAt)
                         : '—'}
                     </span>
                   </div>
@@ -244,7 +234,7 @@ export const BookEditForm: FC<Props> = ({
                     <p>{t('common.fields.updatedAt')}</p>
                     <span>
                       {editedItem.updatedAt
-                        ? formatDate(editedItem.updatedAt)
+                        ? formatDateTime(editedItem.updatedAt)
                         : '—'}
                     </span>
                   </div>
@@ -349,43 +339,24 @@ export const BookEditForm: FC<Props> = ({
               </div>
             </Row>
             <BookSettingsRow>
-              <div style={{ position: 'relative' }}>
+              <div>
                 <FormikField
                   label={t('common.fields.imageUrl')}
                   name="imgUrl"
                   placeholder={t('common.fields.imageUrl')}
                   type="text"
-                  onMouseEnter={() => setShowBookCover(true)}
-                  onMouseMove={debouncedMouseMove}
-                  onMouseLeave={() => setShowBookCover(false)}
                 />
-                {showBookCover && values.imgUrl && (
-                  <img
-                    src={values.imgUrl}
-                    style={{
-                      display: 'block',
-                      position: 'absolute',
-                      top: mousePos.y - 160,
-                      left: mousePos.x + 8,
-                      maxHeight: '10rem',
-                      boxShadow: 'var(--shadow)',
-                      borderRadius: 6,
-                      zIndex: 1000,
-                      pointerEvents: 'none',
-                    }}
-                    alt={t('cms.bookCover')}
-                  />
-                )}
               </div>
               <div>
                 <IconButton
                   type="button"
                   onClick={handleProductImageClick}
                   title={t('cms.uploadImage')}
-                  icon={isUploading ? <SpinnerIcon /> : <UploadIcon />}
-                  aria-busy={isUploading}
+                  icon={<UploadIcon />}
+                  loading={isUploading}
                   $size="lg"
                 />
+                <BookCoverPreview imageUrl={values.imgUrl} />
                 <input
                   type="file"
                   name="productImageInput"
@@ -407,8 +378,8 @@ export const BookEditForm: FC<Props> = ({
               </div>
               <div>
                 <FormikField
-                  label={t('common.fields.newRelease')}
-                  name="newRelease"
+                  label={t('common.fields.featured')}
+                  name="featured"
                   type="checkbox"
                 />
               </div>
@@ -429,10 +400,8 @@ export const BookEditForm: FC<Props> = ({
               <Button
                 type="submit"
                 $size="sm"
-                disabled={
-                  !dirty || isSubmitting || isUploading || authorsLoading
-                }>
-                {isSubmitting && <SpinnerIcon height={22} />}
+                disabled={!dirty || isUploading || authorsLoading}
+                loading={isSubmitting}>
                 {t('common.actions.save')}
               </Button>
             )}

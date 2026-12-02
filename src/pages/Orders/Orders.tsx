@@ -1,6 +1,5 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { i18n } from '@/i18n'
 import { useUserOrdersQuery } from '@/store/api/ordersApi'
 import { userSelector } from '@/store/selectors'
 import { setOrdersCurrentPage } from '@/store/slices/orders'
@@ -8,9 +7,14 @@ import { Alert } from '@/components/Alert'
 import { Loading } from '@/components/Loading'
 import { Pagination } from '@/components/Pagination'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
-import { formatPaymentStatus } from '@/helpers/checkout'
-import { formatDate, getPaidAtStatus } from '@/helpers/formatDate'
-import { defaultCurrency } from '@/constants/defaultValues'
+import {
+  formatCurrencyAmount,
+  formatDateTime,
+  formatPaidAt,
+} from '@/helpers/formatting'
+import { showBookCoverPlaceholder } from '@/helpers/images'
+import { clampPageToResults } from '@/helpers/pagination'
+import { formatPaymentStatus } from '@/helpers/paymentStatus'
 import { imagePlaceholder } from '@/assets/svg'
 import {
   OrderCard,
@@ -25,12 +29,6 @@ import {
   OrdersList,
   StyledOrders,
 } from './Orders.style'
-
-const formatTotal = (amount: number, currency: string) => {
-  const normalizedCurrency = (currency || defaultCurrency).toUpperCase()
-
-  return `${amount.toLocaleString(i18n.resolvedLanguage ?? 'en')} ${normalizedCurrency}`
-}
 
 export function Orders() {
   const { t } = useTranslation()
@@ -66,8 +64,11 @@ export function Orders() {
   const sortedOrders = [...orders].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   )
-  const totalPages = Math.max(1, Math.ceil(sortedOrders.length / itemsPerPage))
-  const currentPage = Math.min(selectedPage, totalPages)
+  const currentPage = clampPageToResults(
+    selectedPage,
+    sortedOrders.length,
+    itemsPerPage,
+  )
   const pageStart = (currentPage - 1) * itemsPerPage
   const visibleOrders = sortedOrders.slice(pageStart, pageStart + itemsPerPage)
 
@@ -87,7 +88,9 @@ export function Orders() {
               <OrderHeader>
                 <h4>{t('checkout.order', { number: order.id })}</h4>
                 <p>
-                  {t('orders.placed', { date: formatDate(order.createdAt) })}
+                  {t('orders.placed', {
+                    date: formatDateTime(order.createdAt),
+                  })}
                 </p>
               </OrderHeader>
               <OrderMeta>
@@ -99,10 +102,10 @@ export function Orders() {
                 </p>
                 <p>
                   <span>{t('cart.total')}</span>{' '}
-                  {formatTotal(order.total, order.currency)}
+                  {formatCurrencyAmount(order.total, order.currency)}
                 </p>
                 <p>
-                  <span>{t('orders.paidAt')}</span> {getPaidAtStatus(order)}
+                  <span>{t('orders.paidAt')}</span> {formatPaidAt(order)}
                 </p>
                 <p>
                   <span>{t('orders.paymentId')}</span>{' '}
@@ -115,10 +118,7 @@ export function Orders() {
                     <OrderItemInfo>
                       <OrderItemImage
                         src={item.imgUrl || imagePlaceholder}
-                        onError={(e) =>
-                          ((e.target as HTMLImageElement).src =
-                            imagePlaceholder)
-                        }
+                        onError={showBookCoverPlaceholder}
                         alt={item.title}
                       />
                       <OrderItemTitle>
@@ -136,7 +136,7 @@ export function Orders() {
                         </OrderItemQuantityTag>
                       </OrderItemTitle>
                     </OrderItemInfo>
-                    <p>{formatTotal(item.price, order.currency)}</p>
+                    <p>{formatCurrencyAmount(item.price, order.currency)}</p>
                   </OrderItem>
                 ))}
               </OrderItems>

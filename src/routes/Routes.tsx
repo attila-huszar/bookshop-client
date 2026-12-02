@@ -17,7 +17,7 @@ import { PublicRoute } from './PublicRoute/PublicRoute'
 import { pageTitle, ROUTE } from './route'
 import { RouteAccessibility } from './RouteAccessibility'
 
-const loadAuthForms = () => import('./authForms')
+const loadAuthFormRoutes = () => import('./authFormRoutes')
 
 const Cart = lazy(() =>
   import('@/pages/Cart/Cart').then((m) => ({ default: m.Cart })),
@@ -97,12 +97,12 @@ const routes: RouteObject[] = [
             children: [
               {
                 path: ROUTE.REGISTER,
-                lazy: async () => (await loadAuthForms()).registerRoute,
+                lazy: async () => (await loadAuthFormRoutes()).registerRoute,
                 handle: pageTitle('auth.register'),
               },
               {
                 path: ROUTE.LOGIN,
-                lazy: async () => (await loadAuthForms()).loginRoute,
+                lazy: async () => (await loadAuthFormRoutes()).loginRoute,
                 handle: pageTitle('auth.login'),
               },
             ],

@@ -52,6 +52,22 @@ const renderMenu = (path = '/') =>
   )
 
 describe('Menu', () => {
+  it('closes the desktop dropdown on Escape and returns focus to its trigger', async () => {
+    vi.stubGlobal('innerWidth', 1280)
+    renderMenu()
+    const user = userEvent.setup()
+    const trigger = screen.getByRole('button', { name: 'Menu' })
+
+    await user.tab()
+    await user.keyboard('{Enter}')
+    await user.tab()
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+  })
+
   it('keeps the closed mobile menu hidden and follows the native dialog close event', async () => {
     vi.stubGlobal('innerWidth', 390)
     renderMenu()
@@ -78,6 +94,32 @@ describe('Menu', () => {
     await user.click(screen.getByRole('button', { name: 'Close menu' }))
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('dismisses the mobile drawer on a backdrop click after the pointer gesture', async () => {
+    vi.stubGlobal('innerWidth', 390)
+    renderMenu()
+    const trigger = screen.getByRole('button', { name: 'Menu' })
+    await userEvent.click(trigger)
+
+    const dialog = screen.getByRole('dialog', { name: 'Menu' })
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 234, 720),
+    )
+
+    fireEvent.click(dialog, { clientX: 120, clientY: 200 })
+    expect(dialog).toHaveAttribute('open')
+
+    fireEvent.pointerDown(dialog, {
+      pointerType: 'touch',
+      clientX: 320,
+      clientY: 200,
+    })
+    expect(dialog).toHaveAttribute('open')
+
+    fireEvent.click(dialog, { clientX: 320, clientY: 200 })
+    expect(dialog).not.toHaveAttribute('open')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('renders the menu without prefetching catalogue data', () => {

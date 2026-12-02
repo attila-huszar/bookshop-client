@@ -3,15 +3,19 @@ import { useBooksByPropertyQuery } from '@/store/api/booksApi'
 import { Card } from '@/components/Card'
 import { SwiperComponent } from '@/components/SwiperComponent'
 import { CacheTime } from '@/constants/time'
+import { BookCollection } from '@/types'
 import { StyledTopSellers } from './TopSellers.style'
 
 export function TopSellers({ skipQuery = false }: { skipQuery?: boolean }) {
   const { t } = useTranslation()
 
-  const { data: booksTopSellers = [] } = useBooksByPropertyQuery('topSellers', {
-    skip: skipQuery,
-    refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
-  })
+  const { data: booksTopSellers = [] } = useBooksByPropertyQuery(
+    BookCollection.TopSellers,
+    {
+      skip: skipQuery,
+      refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
+    },
+  )
 
   if (!booksTopSellers.length) {
     return null

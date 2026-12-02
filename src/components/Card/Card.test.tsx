@@ -30,7 +30,7 @@ const book: Book = {
   publishYear: 2026,
   rating: 5,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 let store: ReturnType<typeof createAppStore>
 const navigate = vi.fn()

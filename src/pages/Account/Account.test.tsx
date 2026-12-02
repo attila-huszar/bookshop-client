@@ -9,6 +9,8 @@ import {
 import { useAppSelector } from '@/hooks/redux'
 import { Account } from './Account'
 
+vi.unmock('react-hot-toast')
+
 vi.mock('@/hooks/redux', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/redux')>()),
   useAppSelector: vi.fn(),

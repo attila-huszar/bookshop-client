@@ -7,9 +7,10 @@ import { Button } from '@/components/Button'
 import { Price } from '@/components/Price'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
+import { showBookCoverPlaceholder } from '@/helpers/images'
 import { CacheTime, uiTiming } from '@/constants/time'
 import type { Book } from '@/types'
-import { CartAddIcon, imagePlaceholder } from '@/assets/svg'
+import { CartAddIcon } from '@/assets/svg'
 import { Description, Details, Image, StyledCard, Title } from './Card.style'
 
 type Props = {
@@ -46,7 +47,7 @@ export function Card({ book, imageLoading }: Props) {
       <Image
         loading={imageLoading}
         src={book.imgUrl}
-        onError={(event) => (event.currentTarget.src = imagePlaceholder)}
+        onError={showBookCoverPlaceholder}
         alt=""
       />
       <Details>
@@ -54,7 +55,7 @@ export function Card({ book, imageLoading }: Props) {
           to={`/${ROUTE.BOOK}?id=${book.id}`}
           onMouseEnter={() => prefetchOnHover(book.id)}
           onMouseLeave={prefetchOnHover.cancel}
-          onFocus={() => prefetchBook(book.id)}>
+          onFocus={() => void prefetchBook(book.id)}>
           {book.title}
         </Title>
         <Description>{book.description}</Description>

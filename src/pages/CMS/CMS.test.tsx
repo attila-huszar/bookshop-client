@@ -1,7 +1,14 @@
 import { Provider } from 'react-redux'
 import { MemoryRouter, Route, Routes, useOutletContext } from 'react-router'
 import { i18n } from '@/i18n'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ky, { type KyInstance } from 'ky'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -307,7 +314,7 @@ describe('CMS menu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
 
     await user.click(trigger)
-    await user.click(screen.getByRole('link', { name: 'Orders' }))
+    fireEvent.click(drawer, { clientX: 320, clientY: 200 })
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

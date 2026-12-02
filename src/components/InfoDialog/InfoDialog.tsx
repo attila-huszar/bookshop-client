@@ -11,6 +11,7 @@ type InfoDialogProps = {
   dialogRef: RefObject<HTMLDialogElement | null>
   message: string
   error?: unknown
+  showErrorDetails?: boolean
   reloadButton?: boolean
   backButton?: boolean
   dismissible?: boolean
@@ -20,6 +21,7 @@ export function InfoDialog({
   dialogRef,
   message,
   error,
+  showErrorDetails = true,
   reloadButton,
   backButton,
   dismissible = false,
@@ -39,7 +41,11 @@ export function InfoDialog({
         />
       )}
       {error ? (
-        <Alert message={message} messageId={messageId} error={error} />
+        <Alert
+          message={message}
+          messageId={messageId}
+          error={showErrorDetails ? error : undefined}
+        />
       ) : (
         <Loading message={message} messageId={messageId} />
       )}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useOutletContext } from 'react-router'
 import { Form, Formik } from 'formik'
@@ -11,11 +11,12 @@ import { Button, IconButton } from '@/components/Button'
 import { ForgotPassword } from '@/components/ForgotPassword'
 import { FormikField } from '@/components/FormikField'
 import { useAppDispatch } from '@/hooks/redux'
+import { useComponentLifetime } from '@/hooks/useComponentLifetime'
 import { getErrorMessage } from '@/helpers/errors'
 import { loginSchema } from '@/validation/userSchemas'
 import { loginInitialValues } from '@/constants/defaultValues'
 import type { LoginRequest } from '@/types'
-import { BackIcon, QuestionIcon, SpinnerIcon } from '@/assets/svg'
+import { BackIcon, QuestionIcon } from '@/assets/svg'
 
 export function Login() {
   const { t, i18n } = useTranslation()
@@ -23,40 +24,31 @@ export function Login() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
-  const { isSubmitting, isSessionLoading, runSubmission } =
+  const { submission, submitDisabled, runSubmission } =
     useOutletContext<AuthSubmission>()
   const forgotPasswordDialog = useRef<HTMLDialogElement>(null)
-  const lifecycleRef = useRef<{ active: boolean } | null>(null)
-  const submitDisabled = isSessionLoading || isSubmitting
-
-  useEffect(() => {
-    const lifecycle = { active: true }
-    lifecycleRef.current = lifecycle
-
-    return () => {
-      lifecycle.active = false
-    }
-  }, [])
+  const lifetimeRef = useComponentLifetime()
+  const isSubmitting = submission !== null
 
   const handleSubmit = async (values: LoginRequest) => {
-    const lifecycle = lifecycleRef.current
+    const lifetime = lifetimeRef.current
 
-    if (!lifecycle?.active) {
+    if (!lifetime?.active) {
       return
     }
 
-    await runSubmission(async () => {
+    await runSubmission('login', async () => {
       try {
         const { firstName } = await dispatch(login(values)).unwrap()
 
-        if (!lifecycle.active) {
+        if (!lifetime.active) {
           return
         }
 
         toast.success(i18n.t('auth.welcome', { name: firstName }))
         void navigate(ROUTE.HOME, { replace: true })
       } catch (error) {
-        if (lifecycle.active) {
+        if (lifetime.active) {
           toast.error(getErrorMessage(error, i18n.t('auth.loginError')))
         }
       }
@@ -75,12 +67,10 @@ export function Login() {
         validateOnBlur={false}
         onSubmit={handleSubmit}>
         <Form noValidate>
-          <p>
-            <label htmlFor="login-email">{t('common.fields.email')}</label>
-          </p>
           <FormikField
             id="login-email"
             name="email"
+            label={t('common.fields.email')}
             placeholder={t('common.fields.email')}
             type="email"
             inputMode="email"
@@ -88,14 +78,10 @@ export function Login() {
             disabled={isSubmitting}
             autoFocus
           />
-          <p>
-            <label htmlFor="login-password">
-              {t('common.fields.password')}
-            </label>
-          </p>
           <FormikField
             id="login-password"
             name="password"
+            label={t('common.fields.password')}
             placeholder={t('common.fields.password')}
             type={showPassword ? 'text' : 'password'}
             inputMode="text"
@@ -114,8 +100,10 @@ export function Login() {
               disabled={isSubmitting}
               onClick={() => void navigate(ROUTE.HOME)}
             />
-            <Button type="submit" disabled={submitDisabled}>
-              {isSubmitting && <SpinnerIcon height={28} />}
+            <Button
+              type="submit"
+              disabled={submitDisabled}
+              loading={submission === 'login'}>
               {t('auth.login')}
             </Button>
             <IconButton

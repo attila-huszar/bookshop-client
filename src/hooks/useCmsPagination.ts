@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useOutletContext } from 'react-router'
 import { setCmsCurrentPage } from '@/store/slices/cms'
+import { clampPageToResults } from '@/helpers/pagination'
 import type { CMSOutletContext, CmsTab } from '@/types'
 import { useAppDispatch, useAppSelector } from './redux'
 
@@ -9,8 +10,7 @@ export function useCmsPagination(tab: CmsTab, total: number) {
   const { currentPages, itemsPerPage } = useAppSelector((state) => state.cms)
   const { setSelectedItems } = useOutletContext<CMSOutletContext>()
   const selectedPage = currentPages[tab]
-  const totalPages = Math.max(1, Math.ceil(total / itemsPerPage))
-  const currentPage = Math.min(selectedPage, totalPages)
+  const currentPage = clampPageToResults(selectedPage, total, itemsPerPage)
 
   useEffect(() => {
     if (selectedPage !== currentPage) {

@@ -23,14 +23,38 @@ export const StyledDrawerPanel = styled.dialog`
 
   &[open] {
     display: flex;
-
-    @media (prefers-reduced-motion: no-preference) {
-      animation: ${slideIn} 0.3s ease-in-out;
-    }
   }
 
   &::backdrop {
     background-color: var(--color-backdrop);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[open] {
+      animation: ${slideIn} 0.3s ease-in-out;
+    }
+
+    @supports (overlay: auto) and (transition-behavior: allow-discrete) {
+      transform: translateX(-100%);
+      transition:
+        transform 0.3s ease-in-out,
+        display 0.3s,
+        overlay 0.3s;
+      transition-behavior: allow-discrete;
+
+      &[open] {
+        animation: none;
+        transform: translateX(0);
+      }
+
+      @starting-style {
+        &[open] {
+          transform: translateX(-100%);
+        }
+      }
+    }
   }
 `
 

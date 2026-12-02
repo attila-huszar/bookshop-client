@@ -30,6 +30,10 @@ export const SelectedOption = styled.button<
     white-space: nowrap;
     text-overflow: ellipsis;
     width: 100%;
+
+    > svg {
+      flex-shrink: 0;
+    }
   }
 
   & > svg {

@@ -5,7 +5,7 @@ import * as publicApi from '@/api/baseRequest'
 import { booksApi } from '@/store/api/booksApi'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import { createAppStore } from '@/store/store'
-import type { Book } from '@/types'
+import { type Book, BookCollection } from '@/types'
 import { Recommended } from './Recommended'
 
 vi.mock('@/components/Card', () => ({
@@ -31,7 +31,7 @@ const book: Book = {
   discount: 0,
   discountPrice: 10,
   topSellers: false,
-  newRelease: false,
+  featured: false,
 }
 let store: ReturnType<typeof createAppStore>
 let recommendations: Book[]
@@ -75,9 +75,12 @@ const finishRequest = () =>
   act(async () => {
     await store
       .dispatch(
-        booksApi.endpoints.booksByProperty.initiate('recommended', {
-          subscribe: false,
-        }),
+        booksApi.endpoints.booksByProperty.initiate(
+          BookCollection.Recommended,
+          {
+            subscribe: false,
+          },
+        ),
       )
       .unwrap()
 
@@ -115,8 +118,9 @@ describe('recommended books cache', () => {
       await vi.advanceTimersByTimeAsync(6 * 60 * 1000)
     })
     expect(
-      booksApi.endpoints.booksByProperty.select('recommended')(store.getState())
-        .data,
+      booksApi.endpoints.booksByProperty.select(BookCollection.Recommended)(
+        store.getState(),
+      ).data,
     ).toEqual(recommendations)
     recommendations = [{ ...book, id: 3, title: 'Fresh recommendation' }]
     const utils = renderRecommendations()

@@ -16,7 +16,7 @@ import { Accordion, AccordionItem } from '@/components/Accordion'
 import { Alert } from '@/components/Alert'
 import { IconButton } from '@/components/Button'
 import { useAppDispatch, useAppSelector } from '@/hooks/redux'
-import { enforceMinMax } from '@/helpers/enforceMinMax'
+import { clampNumberInput } from '@/helpers/numberInput'
 import { discountOptions, filterInitialValues } from '@/constants/defaultValues'
 import { CacheTime } from '@/constants/time'
 import type { DiscountChangeEvent, Filters, InputEvent } from '@/types'
@@ -199,7 +199,7 @@ export function Filter({ onMobileClose }: FilterProps) {
                           }
                           onBlur={(e: InputEvent) =>
                             handlePriceChange([
-                              Math.min(enforceMinMax(e.target), priceMax),
+                              Math.min(clampNumberInput(e.target), priceMax),
                               priceMax,
                             ])
                           }
@@ -221,7 +221,7 @@ export function Filter({ onMobileClose }: FilterProps) {
                           onBlur={(e: InputEvent) =>
                             handlePriceChange([
                               priceMin,
-                              Math.max(enforceMinMax(e.target), priceMin),
+                              Math.max(clampNumberInput(e.target), priceMin),
                             ])
                           }
                           min={priceMinInitial}
@@ -285,7 +285,7 @@ export function Filter({ onMobileClose }: FilterProps) {
                           }
                           onBlur={(e: InputEvent) =>
                             handlePublishYearChange([
-                              Math.min(enforceMinMax(e.target), yearMax),
+                              Math.min(clampNumberInput(e.target), yearMax),
                               yearMax,
                             ])
                           }
@@ -307,7 +307,7 @@ export function Filter({ onMobileClose }: FilterProps) {
                           onBlur={(e: InputEvent) =>
                             handlePublishYearChange([
                               yearMin,
-                              Math.max(enforceMinMax(e.target), yearMin),
+                              Math.max(clampNumberInput(e.target), yearMin),
                             ])
                           }
                           min={yearMinInitial}
@@ -342,7 +342,7 @@ export function Filter({ onMobileClose }: FilterProps) {
               </Accordion>
               <ButtonWrapper>
                 <CustomButton type="reset" $color="neutral" $inverted>
-                  {t('common.actions.reset')}
+                  {t('common.actions.clearAllFilters')}
                 </CustomButton>
                 <CustomButton type="submit">{t('filters.apply')}</CustomButton>
               </ButtonWrapper>

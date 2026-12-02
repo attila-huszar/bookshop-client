@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as usersTransport from '@/api/users'
-import { UserRole } from '@/types'
+import { BookCollection, UserRole } from '@/types'
 import { booksApi } from '../api/booksApi'
 import { bookshopApi } from '../api/bookshopApi'
 import { ordersApi } from '../api/ordersApi'
@@ -319,11 +319,15 @@ describe('authentication workflows', () => {
       store.dispatch(authSessionChangeCompleted(null))
       store.dispatch(bookshopApi.util.resetApiState())
       await store.dispatch(
-        booksApi.util.upsertQueryData('booksByProperty', 'recommended', []),
+        booksApi.util.upsertQueryData(
+          'booksByProperty',
+          BookCollection.Recommended,
+          [],
+        ),
       )
-      const cached = booksApi.endpoints.booksByProperty.select('recommended')(
-        store.getState(),
-      )
+      const cached = booksApi.endpoints.booksByProperty.select(
+        BookCollection.Recommended,
+      )(store.getState())
       const refresh = vi.spyOn(usersTransport, 'retrieveAuthTokens')
 
       if (outcome === 'guest') {
@@ -333,9 +337,9 @@ describe('authentication workflows', () => {
       }
 
       await store.dispatch(fetchAuthTokens())
-      const current = booksApi.endpoints.booksByProperty.select('recommended')(
-        store.getState(),
-      )
+      const current = booksApi.endpoints.booksByProperty.select(
+        BookCollection.Recommended,
+      )(store.getState())
 
       expect(store.getState().auth.accessToken).toBeNull()
       expect(current.isSuccess).toBe(true)
@@ -348,7 +352,11 @@ describe('authentication workflows', () => {
     store.dispatch(authSessionChangeCompleted(null))
     store.dispatch(bookshopApi.util.resetApiState())
     await store.dispatch(
-      booksApi.util.upsertQueryData('booksByProperty', 'recommended', []),
+      booksApi.util.upsertQueryData(
+        'booksByProperty',
+        BookCollection.Recommended,
+        [],
+      ),
     )
     vi.spyOn(usersTransport, 'retrieveAuthTokens').mockResolvedValue({
       accessToken: 'restored-token',

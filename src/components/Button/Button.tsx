@@ -1,3 +1,4 @@
+import { SpinnerIcon } from '@/assets/svg'
 import { StyledButton } from './Button.style'
 import type { ButtonTypes } from './Button.types'
 
@@ -8,20 +9,28 @@ export function Button({
   $color = 'primary',
   $icon,
   $iconPos = 'left',
+  loading,
   ...props
 }: ButtonTypes) {
-  const iconElement = $icon ? <div role="img">{$icon}</div> : null
+  const iconPosition = loading ? 'left' : $iconPos
+  const icon = loading ? <SpinnerIcon aria-hidden="true" /> : $icon
+  const iconElement = icon ? (
+    <span role="img" aria-hidden={loading}>
+      {icon}
+    </span>
+  ) : null
 
   return (
     <StyledButton
       onClick={onClick}
       title={title}
       $color={$color}
-      $iconPos={$iconPos}
-      {...props}>
-      {$iconPos === 'left' && iconElement}
+      {...props}
+      disabled={loading === true || props.disabled}
+      aria-busy={loading ?? props['aria-busy']}>
+      {iconPosition === 'left' && iconElement}
       {children}
-      {$iconPos === 'right' && iconElement}
+      {iconPosition === 'right' && iconElement}
     </StyledButton>
   )
 }

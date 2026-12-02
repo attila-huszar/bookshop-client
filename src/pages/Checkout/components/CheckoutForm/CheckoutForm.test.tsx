@@ -132,6 +132,15 @@ describe('Checkout form', () => {
       await userEvent.click(
         screen.getByRole('button', { name: 'Cancel Checkout' }),
       )
+      const cancelButton = screen.getByRole('button', {
+        name: 'Canceling checkout',
+      })
+      expect(cancelButton).toBeDisabled()
+      expect(cancelButton).toHaveAttribute('aria-busy', 'true')
+      expect(
+        screen.getByRole('button', { name: paymentLabel }),
+      ).toHaveAttribute('aria-busy', 'false')
+
       unmount()
       render(<CheckoutForm />, { wrapper: MemoryRouter })
 
