@@ -105,6 +105,7 @@
     "stop": "Stop",
     "thinking": "Thinking…",
     "showing": "Showing {{shown}} of {{total}} matching books",
+    "noMatches": "No books matched. Want to try a broader search?",
     "rating": "{{rating}} out of 5",
     "clarify": "Try giving a more specific author, title, or filter. Prices are in USD and ratings are out of five.",
     "unsupported": "I can talk about books or help you find something in the catalogue.",

@@ -1,0 +1,256 @@
+import type { ThreadAssistantMessage, ThreadMessage } from '@assistant-ui/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { chatModel, ChatReplyKind } from './chatModel'
+
+const { post } = await vi.hoisted(async () => {
+  const { ReadableStream, TextDecoderStream, TransformStream } =
+    await vi.importActual<
+      Pick<
+        typeof globalThis,
+        'ReadableStream' | 'TextDecoderStream' | 'TransformStream'
+      >
+    >('node:stream/web')
+  vi.stubGlobal('ReadableStream', ReadableStream)
+  vi.stubGlobal('TextDecoderStream', TextDecoderStream)
+  vi.stubGlobal('TransformStream', TransformStream)
+
+  return {
+    post: vi.fn<
+      (
+        path: string,
+        options: { json: unknown; signal: AbortSignal },
+      ) => Promise<Response>
+    >(),
+  }
+})
+
+vi.mock('@/api/baseRequest', () => ({ baseRequest: { post } }))
+
+const createdAt = new Date(0)
+const question: ThreadMessage = {
+  id: 'question',
+  createdAt,
+  role: 'user',
+  content: [{ type: 'text', text: 'What is the second one about?' }],
+  attachments: [],
+  metadata: { custom: {} },
+}
+
+const assistantMetadata: ThreadAssistantMessage['metadata'] = {
+  unstable_state: null,
+  unstable_annotations: [],
+  unstable_data: [],
+  steps: [],
+  custom: {},
+}
+
+function runChat(messages: readonly ThreadMessage[] = [question]) {
+  const updates = chatModel.run({
+    messages,
+    abortSignal: new AbortController().signal,
+    context: {},
+    runConfig: {},
+    unstable_getMessage: () => question,
+  })
+
+  if (!('next' in updates)) {
+    throw new Error('Expected chat to yield streamed updates')
+  }
+
+  return updates
+}
+
+const encode = (text: string) => new TextEncoder().encode(text)
+const eventStream = (body: ReadableStream<Uint8Array>) =>
+  new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+
+function respondWith(...chunks: Uint8Array[]) {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(chunk)
+      }
+
+      controller.close()
+    },
+  })
+
+  post.mockResolvedValue(eventStream(body))
+}
+
+afterEach(() => {
+  post.mockReset()
+})
+
+describe('Bookshop SSE chat', () => {
+  it('decodes split UTF-8 bytes and marks only the final reply complete', async () => {
+    const bytes = encode(
+      'event: text\ndata: "Á"\n\nevent: text\ndata: "lom"\n\n' +
+        'event: reply\ndata: {"kind":"answer","text":"Álom","continuation":"signed-next"}\n\n',
+    )
+    const split = bytes.indexOf(0xc3) + 1
+    respondWith(bytes.slice(0, split), bytes.slice(split))
+
+    const updates = runChat()
+    expect((await updates.next()).value).toEqual({
+      content: [{ type: 'text', text: 'Á' }],
+    })
+    expect((await updates.next()).value).toEqual({
+      content: [{ type: 'text', text: 'Álom' }],
+    })
+    expect((await updates.next()).value).toEqual({
+      content: [{ type: 'text', text: 'Álom' }],
+      metadata: { custom: { chatContinuation: 'signed-next' } },
+      status: { type: 'complete', reason: 'stop' },
+    })
+    expect((await updates.next()).done).toBe(true)
+  })
+
+  it('includes displayed catalogue cards in the next Gemini interaction', async () => {
+    const catalogue: ThreadAssistantMessage = {
+      id: 'catalogue',
+      createdAt,
+      role: 'assistant',
+      content: [
+        {
+          type: 'data',
+          name: 'catalogue',
+          data: {
+            kind: ChatReplyKind.Results,
+            total: 2,
+            books: [
+              { title: 'Crime and Punishment', author: 'Dostoevsky' },
+              { title: 'The Brothers Karamazov', author: 'Dostoevsky' },
+            ],
+          },
+        },
+      ],
+      status: { type: 'complete', reason: 'stop' },
+      metadata: {
+        ...assistantMetadata,
+        custom: { chatContinuation: 'signed-catalogue-turn' },
+      },
+    }
+    const unfinished: ThreadAssistantMessage = {
+      id: 'preview',
+      createdAt,
+      role: 'assistant',
+      content: [{ type: 'text', text: 'An unfinished preview' }],
+      status: { type: 'incomplete', reason: 'cancelled' },
+      metadata: assistantMetadata,
+    }
+    respondWith(
+      encode('event: reply\ndata: {"kind":"answer","text":"Family drama"}\n\n'),
+    )
+
+    const updates = runChat([catalogue, unfinished, question])
+    await updates.next()
+    expect((await updates.next()).done).toBe(true)
+
+    expect(post.mock.lastCall?.[1].json).toEqual({
+      continuation: { token: 'signed-catalogue-turn', newMessageCount: 2 },
+      messages: [
+        {
+          role: 'assistant',
+          text:
+            'Catalogue results in displayed order:\n1. Crime and Punishment by Dostoevsky\n' +
+            '2. The Brothers Karamazov by Dostoevsky',
+        },
+        { role: 'user', text: 'What is the second one about?' },
+      ],
+    })
+  })
+
+  it('counts only new messages after a continued text reply', async () => {
+    const answer: ThreadAssistantMessage = {
+      id: 'answer',
+      createdAt,
+      role: 'assistant',
+      content: [{ type: 'text', text: 'I recommend Great Expectations.' }],
+      status: { type: 'complete', reason: 'stop' },
+      metadata: {
+        ...assistantMetadata,
+        custom: { chatContinuation: 'signed-answer-turn' },
+      },
+    }
+    respondWith(
+      encode(
+        'event: reply\ndata: {"kind":"answer","text":"Family drama","continuation":"signed-next"}\n\n',
+      ),
+    )
+
+    const updates = runChat([answer, question])
+    await updates.next()
+    expect((await updates.next()).done).toBe(true)
+    expect(post.mock.lastCall?.[1].json).toMatchObject({
+      continuation: { token: 'signed-answer-turn', newMessageCount: 1 },
+    })
+  })
+
+  it.each([
+    [
+      'a rate limit',
+      'event: error\ndata: {"code":"RATE_LIMITED"}\n\n',
+      ChatReplyKind.Limited,
+    ],
+    ['an unexpected close', '', ChatReplyKind.Error],
+  ])(
+    'replaces preview text with a notice for %s',
+    async (_, terminal, kind) => {
+      respondWith(encode('event: text\ndata: "Partial answer"\n\n' + terminal))
+      const updates = runChat()
+
+      expect((await updates.next()).value).toEqual({
+        content: [{ type: 'text', text: 'Partial answer' }],
+      })
+      expect((await updates.next()).value).toEqual({
+        content: [{ type: 'data', name: 'catalogue', data: { kind } }],
+        status: { type: 'incomplete', reason: 'error' },
+      })
+      expect((await updates.next()).done).toBe(true)
+    },
+  )
+
+  it('keeps the browser deadline active after text begins streaming', async () => {
+    const deadline = new AbortController()
+    const timeout = vi
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValueOnce(deadline.signal)
+    post.mockImplementationOnce((_, { signal }) =>
+      Promise.resolve(
+        eventStream(
+          new ReadableStream({
+            start(controller) {
+              controller.enqueue(
+                encode('event: text\ndata: "Partial answer"\n\n'),
+              )
+              signal.addEventListener(
+                'abort',
+                () => controller.error(signal.reason),
+                { once: true },
+              )
+            },
+          }),
+        ),
+      ),
+    )
+    const updates = runChat()
+    await updates.next()
+
+    deadline.abort(new DOMException('Chat deadline elapsed', 'TimeoutError'))
+
+    expect(timeout).toHaveBeenCalledWith(10_000)
+    expect(post.mock.lastCall?.[1].signal.aborted).toBe(true)
+    expect((await updates.next()).value).toEqual({
+      content: [
+        {
+          type: 'data',
+          name: 'catalogue',
+          data: { kind: ChatReplyKind.Error },
+        },
+      ],
+      status: { type: 'incomplete', reason: 'error' },
+    })
+    expect((await updates.next()).done).toBe(true)
+  })
+})

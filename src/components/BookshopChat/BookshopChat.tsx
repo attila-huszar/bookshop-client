@@ -10,6 +10,12 @@ import {
   useAuiState,
   useLocalRuntime,
 } from '@assistant-ui/react'
+import {
+  catalogueDataName,
+  type CatalogueReply,
+  chatModel,
+  ChatReplyKind,
+} from '@/api/chatModel'
 import { ROUTE } from '@/routes/route'
 import { IconButton } from '@/components/Button'
 import { formatCurrencyAmount } from '@/helpers/formatting'
@@ -30,10 +36,9 @@ import {
   ChatTranscript,
   ChatWelcome,
 } from './BookshopChat.style'
-import { type CatalogueReply, chatModel, ChatReplyKind } from './chatModel'
 
 const CatalogueReplyUI = makeAssistantDataUI<CatalogueReply>({
-  name: 'catalogue',
+  name: catalogueDataName,
   render: function CatalogueResults({ data }: { data: CatalogueReply }) {
     const { t } = useTranslation()
 
@@ -42,7 +47,7 @@ const CatalogueReplyUI = makeAssistantDataUI<CatalogueReply>({
     }
 
     if (!data.total) {
-      return <p>{t('catalogue.empty')}</p>
+      return <p>{t('chat.noMatches')}</p>
     }
 
     return (

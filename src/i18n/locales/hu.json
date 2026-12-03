@@ -105,6 +105,7 @@
     "stop": "Leállítás",
     "thinking": "Gondolkodom…",
     "showing": "{{shown}} találat megjelenítve, összesen {{total}}",
+    "noMatches": "Egy könyv sem felelt meg a keresésnek. Bővítsük a keresést?",
     "rating": "{{rating}} / 5",
     "clarify": "Próbálj pontosabb szerzőnevet, címet vagy szűrőt megadni. Az árak dollárban vannak, az értékelések ötös skálán.",
     "unsupported": "Beszélgethetünk könyvekről, vagy segíthetek keresni a katalógusban.",
