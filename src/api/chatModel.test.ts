@@ -119,8 +119,20 @@ describe('Bookshop SSE chat', () => {
             kind: ChatReplyKind.Results,
             total: 2,
             books: [
-              { title: 'Crime and Punishment', author: 'Dostoevsky' },
-              { title: 'The Brothers Karamazov', author: 'Dostoevsky' },
+              {
+                id: 17,
+                title: 'Crime and Punishment',
+                author: 'Dostoevsky',
+                discountPrice: 18,
+                rating: 4.7,
+              },
+              {
+                id: 18,
+                title: 'The Brothers Karamazov',
+                author: 'Dostoevsky',
+                discountPrice: 27,
+                rating: 4.8,
+              },
             ],
           },
         },
@@ -149,16 +161,58 @@ describe('Bookshop SSE chat', () => {
 
     expect(post.mock.lastCall?.[1].json).toEqual({
       continuation: { token: 'signed-catalogue-turn', newMessageCount: 2 },
+      catalogueBookIds: [17, 18],
       messages: [
         {
           role: 'assistant',
           text:
-            'Catalogue results in displayed order:\n1. Crime and Punishment by Dostoevsky\n' +
-            '2. The Brothers Karamazov by Dostoevsky',
+            'Catalogue cards in displayed order:\n1. #17 Crime and Punishment by Dostoevsky ($18, 4.7/5)\n' +
+            '2. #18 The Brothers Karamazov by Dostoevsky ($27, 4.8/5)',
         },
         { role: 'user', text: 'What is the second one about?' },
       ],
     })
+  })
+
+  it('keeps all displayed IDs and prices within the history text limit', async () => {
+    const books = Array.from({ length: 5 }, (_, index) => ({
+      id: Number.MAX_SAFE_INTEGER - index,
+      title: '📖'.repeat(50),
+      author: 'A'.repeat(50),
+      discountPrice: 1234567.89,
+      rating: 4.123456789012345,
+    }))
+    const catalogue: ThreadAssistantMessage = {
+      id: 'catalogue',
+      createdAt,
+      role: 'assistant',
+      content: [
+        {
+          type: 'data',
+          name: 'catalogue',
+          data: { kind: ChatReplyKind.Results, total: books.length, books },
+        },
+      ],
+      status: { type: 'complete', reason: 'stop' },
+      metadata: assistantMetadata,
+    }
+    respondWith(
+      encode('event: reply\ndata: {"kind":"answer","text":"A reply"}\n\n'),
+    )
+
+    const updates = runChat([catalogue, question])
+    await updates.next()
+    const { messages } = post.mock.lastCall?.[1].json as {
+      messages: { text: string }[]
+    }
+    const snapshot = messages[0]!.text
+    expect(snapshot.length).toBeLessThanOrEqual(1_000)
+    expect(snapshot).not.toMatch(/\p{Surrogate}/u)
+    for (const book of books) {
+      expect(snapshot).toContain(`#${book.id}`)
+    }
+    expect(snapshot.match(/\$1234567\.89/g)).toHaveLength(5)
+    expect((await updates.next()).done).toBe(true)
   })
 
   it('counts only new messages after a continued text reply', async () => {

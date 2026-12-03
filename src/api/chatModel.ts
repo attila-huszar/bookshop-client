@@ -12,27 +12,40 @@ import { baseRequest } from './baseRequest'
 import { PATH } from './path'
 
 export const catalogueDataName = 'catalogue'
+const assistantHistoryLimit = 1_000
 
 export const enum ChatReplyKind {
   Answer = 'answer',
   Results = 'results',
+  Comparison = 'comparison',
   Clarify = 'clarify',
   Unsupported = 'unsupported',
   Limited = 'limited',
   Error = 'error',
 }
 
+export type CatalogueBook = Pick<
+  Book,
+  'id' | 'title' | 'author' | 'imgUrl' | 'rating' | 'discountPrice'
+>
+
 export type CatalogueReply =
   | {
       kind: ChatReplyKind.Results
-      books: Pick<
-        Book,
-        'id' | 'title' | 'author' | 'imgUrl' | 'rating' | 'discountPrice'
-      >[]
+      books: CatalogueBook[]
       total: number
+      alternatives?: CatalogueBook[]
     }
   | {
-      kind: Exclude<ChatReplyKind, ChatReplyKind.Answer | ChatReplyKind.Results>
+      kind: ChatReplyKind.Comparison
+      metric: 'price' | 'rating' | 'both'
+      books: CatalogueBook[]
+    }
+  | {
+      kind: Exclude<
+        ChatReplyKind,
+        ChatReplyKind.Answer | ChatReplyKind.Results | ChatReplyKind.Comparison
+      >
     }
 
 type ChatReply = CatalogueReply | { kind: ChatReplyKind.Answer; text: string }
@@ -96,6 +109,7 @@ export const chatModel: ChatModelAdapter = {
 
 function getChatRequest(messages: readonly ThreadMessage[]) {
   const history: { role: 'user' | 'assistant'; text: string }[] = []
+  const catalogueBookIds = new Set<number>()
   let continuation: { token: string; newMessageCount: number } | undefined
 
   for (
@@ -115,9 +129,15 @@ function getChatRequest(messages: readonly ThreadMessage[]) {
     }
 
     const newMessageCount = history.length
-    const { text, hasCatalogueData } = readHistoryContent(message.content)
+    const { text, hasCatalogueData, bookIds } = readHistoryContent(
+      message.content,
+    )
     if (text) {
       history.push({ role: message.role, text })
+    }
+
+    for (const id of bookIds) {
+      catalogueBookIds.add(id)
     }
 
     const token = message.metadata.custom.chatContinuation
@@ -134,37 +154,77 @@ function getChatRequest(messages: readonly ThreadMessage[]) {
     }
   }
 
-  return { messages: history.reverse(), continuation }
+  return {
+    messages: history.reverse(),
+    continuation,
+    ...(catalogueBookIds.size && { catalogueBookIds: [...catalogueBookIds] }),
+  }
 }
 
 function readHistoryContent(content: ThreadMessage['content']) {
   let hasCatalogueData = false
-  const parts = content.flatMap((part) => {
+  const bookIds: number[] = []
+  const parts: string[] = []
+  for (const part of content) {
     if (part.type === 'text') {
-      return part.text
+      parts.push(part.text)
+      continue
     }
 
     if (part.type !== 'data' || part.name !== catalogueDataName) {
-      return []
+      continue
     }
 
     hasCatalogueData = true
     const reply = part.data as CatalogueReply
-    if (reply.kind !== ChatReplyKind.Results) {
-      return []
+    if (
+      reply.kind !== ChatReplyKind.Results &&
+      reply.kind !== ChatReplyKind.Comparison
+    ) {
+      continue
     }
 
-    const titles = reply.books.map(
-      (book, index) =>
-        `${index + 1}. ${book.title}${book.author ? ` by ${book.author}` : ''}`,
+    const books =
+      reply.kind === ChatReplyKind.Results && !reply.books.length
+        ? (reply.alternatives ?? [])
+        : reply.books
+    if (!books.length) {
+      parts.push('The catalogue search returned no matches.')
+      continue
+    }
+
+    const heading = reply.books.length
+      ? 'Catalogue cards in displayed order:'
+      : 'No exact matches. Alternatives outside the price range:'
+    const lineLimit = Math.floor(
+      (assistantHistoryLimit - heading.length - books.length) / books.length,
     )
+    parts.push(heading)
 
-    return titles.length
-      ? `Catalogue results in displayed order:\n${titles.join('\n')}`
-      : 'The catalogue search returned no matches.'
-  })
+    for (const [index, book] of books.entries()) {
+      parts.push(formatHistoryCard(book, index + 1, lineLimit))
+      bookIds.push(book.id)
+    }
+  }
 
-  return { text: parts.join('\n').trim(), hasCatalogueData }
+  return { text: parts.join('\n').trim(), hasCatalogueData, bookIds }
+}
+
+function formatHistoryCard(
+  book: CatalogueBook,
+  position: number,
+  lineLimit: number,
+) {
+  const prefix = `${position}. #${book.id} `
+  const facts = ` ($${book.discountPrice}, ${book.rating}/5)`
+  const name = book.author ? `${book.title} by ${book.author}` : book.title
+  const nameLimit = lineLimit - prefix.length - facts.length
+  const label =
+    name.length > nameLimit
+      ? `${name.slice(0, nameLimit - 1).replace(/\p{Surrogate}$/u, '')}…`
+      : name
+
+  return `${prefix}${label}${facts}`
 }
 
 async function* readChatEvents(response: Response) {

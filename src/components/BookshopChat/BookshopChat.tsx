@@ -11,6 +11,7 @@ import {
   useLocalRuntime,
 } from '@assistant-ui/react'
 import {
+  type CatalogueBook,
   catalogueDataName,
   type CatalogueReply,
   chatModel,
@@ -42,48 +43,84 @@ const CatalogueReplyUI = makeAssistantDataUI<CatalogueReply>({
   render: function CatalogueResults({ data }: { data: CatalogueReply }) {
     const { t } = useTranslation()
 
+    if (data.kind === ChatReplyKind.Comparison) {
+      return (
+        <ChatBookCards
+          caption={t(`chat.comparison.${data.metric}`)}
+          books={data.books}
+        />
+      )
+    }
+
     if (data.kind !== ChatReplyKind.Results) {
       return <p>{t(`chat.${data.kind}`)}</p>
     }
 
     if (!data.total) {
+      if (data.alternatives?.length) {
+        return (
+          <ChatBookCards
+            caption={t('chat.priceAlternatives')}
+            books={data.alternatives}
+          />
+        )
+      }
+
       return <p>{t('chat.noMatches')}</p>
     }
 
     return (
-      <>
-        <p>
-          {data.total > data.books.length
+      <ChatBookCards
+        caption={
+          data.total > data.books.length
             ? t('chat.showing', { shown: data.books.length, total: data.total })
-            : t('catalogue.matchingBooks', { count: data.total })}
-        </p>
-        <BookResults>
-          {data.books.map((book) => (
-            <li key={book.id}>
-              <BookLink to={`/${ROUTE.BOOK}?id=${book.id}`}>
-                <img
-                  src={book.imgUrl}
-                  alt=""
-                  loading="lazy"
-                  onError={showBookCoverPlaceholder}
-                />
-                <span>
-                  <strong>{book.title}</strong>
-                  {book.author && <small>{book.author}</small>}
-                  <small>
-                    {formatCurrencyAmount(book.discountPrice, defaultCurrency)}
-                    {' · '}
-                    {t('chat.rating', { rating: book.rating })}
-                  </small>
-                </span>
-              </BookLink>
-            </li>
-          ))}
-        </BookResults>
-      </>
+            : t('catalogue.matchingBooks', { count: data.total })
+        }
+        books={data.books}
+      />
     )
   },
 })
+
+function ChatBookCards({
+  caption,
+  books,
+}: {
+  caption: string
+  books: CatalogueBook[]
+}) {
+  const { t } = useTranslation()
+  const captionId = useId()
+
+  return (
+    <>
+      <p id={captionId}>{caption}</p>
+      <BookResults as="ol" role="list" aria-labelledby={captionId}>
+        {books.map((book) => (
+          <li key={book.id}>
+            <BookLink to={`/${ROUTE.BOOK}?id=${book.id}`}>
+              <img
+                src={book.imgUrl}
+                alt=""
+                loading="lazy"
+                onError={showBookCoverPlaceholder}
+              />
+              <span>
+                <strong>{book.title}</strong>
+                {book.author && <small>{book.author}</small>}
+                <small>
+                  {formatCurrencyAmount(book.discountPrice, defaultCurrency)}
+                  {' · '}
+                  {t('chat.rating', { rating: book.rating })}
+                </small>
+              </span>
+            </BookLink>
+          </li>
+        ))}
+      </BookResults>
+    </>
+  )
+}
 
 function UserMessage() {
   return (
