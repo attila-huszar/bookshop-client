@@ -103,13 +103,13 @@
     "question": "Kérdezz a könyvekről",
     "send": "Küldés",
     "stop": "Leállítás",
-    "searching": "Könyveket keresek…",
+    "thinking": "Gondolkodom…",
     "showing": "{{shown}} találat megjelenítve, összesen {{total}}",
     "rating": "{{rating}} / 5",
     "clarify": "Próbálj pontosabb szerzőnevet, címet vagy szűrőt megadni. Az árak dollárban vannak, az értékelések ötös skálán.",
-    "unsupported": "Cím, szerző, műfaj, ár, kedvezmény, kiadási év vagy értékelés alapján segíthetek keresni, akár a kiemelt vagy legnépszerűbb könyvek között is.",
+    "unsupported": "Beszélgethetünk könyvekről, vagy segíthetek keresni a katalógusban.",
     "limited": "A csevegő éppen túlterhelt. Próbáld újra egy perc múlva.",
-    "error": "Nem sikerült keresni a katalógusban. Kérjük, próbáld újra."
+    "error": "Most nem sikerült válaszolnom. Próbáld újra."
   },
   "navigation": {
     "skipToContent": "Ugrás a fő tartalomra",

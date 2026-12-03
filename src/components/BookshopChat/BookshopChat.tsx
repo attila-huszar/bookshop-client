@@ -30,14 +30,14 @@ import {
   ChatTranscript,
   ChatWelcome,
 } from './BookshopChat.style'
-import { chatModel, type ChatReply } from './chatModel'
+import { type CatalogueReply, chatModel, ChatReplyKind } from './chatModel'
 
-const CatalogueReply = makeAssistantDataUI<ChatReply>({
+const CatalogueReplyUI = makeAssistantDataUI<CatalogueReply>({
   name: 'catalogue',
-  render: function CatalogueResults({ data }: { data: ChatReply }) {
+  render: function CatalogueResults({ data }: { data: CatalogueReply }) {
     const { t } = useTranslation()
 
-    if (data.kind !== 'results') {
+    if (data.kind !== ChatReplyKind.Results) {
       return <p>{t(`chat.${data.kind}`)}</p>
     }
 
@@ -99,7 +99,7 @@ function AssistantMessage() {
       {waitingForReply ? (
         <ChatPending>
           <SpinnerIcon aria-hidden="true" />
-          {t('chat.searching')}
+          {t('chat.thinking')}
         </ChatPending>
       ) : (
         <MessagePrimitive.Parts />
@@ -118,7 +118,7 @@ export default function BookshopChat() {
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <CatalogueReply />
+      <CatalogueReplyUI />
       <AssistantModalPrimitive.Root open={open} onOpenChange={setOpen}>
         <ChatAnchor>
           <ChatToggle aria-label={t('chat.title')}>

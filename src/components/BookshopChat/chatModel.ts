@@ -1,40 +1,73 @@
-import type { ChatModelAdapter } from '@assistant-ui/react'
+import type { ChatModelAdapter, DataMessagePart } from '@assistant-ui/react'
 import { isHTTPError } from 'ky'
 import { baseRequest } from '@/api/baseRequest'
 import { PATH } from '@/api/path'
+import type { Book } from '@/types'
 
-type ChatBook = {
-  id: number
-  title: string
-  author: string | null
-  imgUrl: string
-  rating: number
-  discountPrice: number
+export const enum ChatReplyKind {
+  Answer = 'answer',
+  Results = 'results',
+  Clarify = 'clarify',
+  Unsupported = 'unsupported',
+  Limited = 'limited',
+  Error = 'error',
 }
 
-export type ChatReply =
-  | { kind: 'results'; books: ChatBook[]; total: number }
-  | { kind: 'clarify' | 'unsupported' | 'limited' | 'error' }
+export type CatalogueReply =
+  | {
+      kind: ChatReplyKind.Results
+      books: Pick<
+        Book,
+        'id' | 'title' | 'author' | 'imgUrl' | 'rating' | 'discountPrice'
+      >[]
+      total: number
+    }
+  | {
+      kind: Exclude<ChatReplyKind, ChatReplyKind.Answer | ChatReplyKind.Results>
+    }
+
+type ChatReply = CatalogueReply | { kind: ChatReplyKind.Answer; text: string }
 
 export const chatModel: ChatModelAdapter = {
   async run({ messages, abortSignal }) {
-    const questions = messages
-      .filter((message) => message.role === 'user')
-      .slice(-6)
-      .map((message) =>
-        message.content
-          .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-          .join('\n')
-          .trim(),
+    const history: { role: 'user' | 'assistant'; text: string }[] = []
+
+    for (
+      let index = messages.length - 1;
+      index >= 0 && history.length < 11;
+      index--
+    ) {
+      const message = messages[index]
+      if (!message || message.role === 'system') {
+        continue
+      }
+
+      const parts = message.content.flatMap((part) =>
+        part.type === 'text' ? [part.text] : [],
       )
-      .filter(Boolean)
+      const catalogueContext = message.metadata.custom.catalogueContext
+
+      if (
+        message.role === 'assistant' &&
+        typeof catalogueContext === 'string'
+      ) {
+        parts.push(catalogueContext)
+      }
+
+      const text = parts.join('\n').trim()
+      if (text) {
+        history.push({ role: message.role, text })
+      }
+    }
+
+    history.reverse()
 
     let data: ChatReply
 
     try {
       data = await baseRequest
         .post(PATH.chat, {
-          json: { questions },
+          json: { messages: history },
           signal: abortSignal,
           retry: 0,
           credentials: 'omit',
@@ -48,11 +81,30 @@ export const chatModel: ChatModelAdapter = {
       data = {
         kind:
           isHTTPError(error) && error.response.status === 429
-            ? 'limited'
-            : 'error',
+            ? ChatReplyKind.Limited
+            : ChatReplyKind.Error,
       }
     }
 
-    return { content: [{ type: 'data', name: 'catalogue', data }] }
+    if (data.kind === ChatReplyKind.Answer) {
+      return { content: [{ type: 'text', text: data.text }] }
+    }
+
+    const content: DataMessagePart<CatalogueReply>[] = [
+      { type: 'data', name: 'catalogue', data },
+    ]
+    if (data.kind !== ChatReplyKind.Results) {
+      return { content }
+    }
+
+    const titles = data.books.map(
+      (book, index) =>
+        `${index + 1}. ${book.title}${book.author ? ` by ${book.author}` : ''}`,
+    )
+    const catalogueContext = titles.length
+      ? `Catalogue results in displayed order:\n${titles.join('\n')}`
+      : 'The catalogue search returned no matches.'
+
+    return { content, metadata: { custom: { catalogueContext } } }
   },
 }
