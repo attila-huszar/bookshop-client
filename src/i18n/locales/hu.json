@@ -95,6 +95,22 @@
     "loading": "A nyelv betöltése...",
     "loadError": "A nyelv nem tölthető be."
   },
+  "chat": {
+    "title": "Kérdezd a könyvesboltot",
+    "close": "Bezárás",
+    "conversation": "Beszélgetés a könyvesbolttal",
+    "welcome": "Üdv! Mit szeretnél olvasni?",
+    "question": "Kérdezz a könyvekről",
+    "send": "Küldés",
+    "stop": "Leállítás",
+    "searching": "Könyveket keresek…",
+    "showing": "{{shown}} találat megjelenítve, összesen {{total}}",
+    "rating": "{{rating}} / 5",
+    "clarify": "Próbálj pontosabb szerzőnevet, címet vagy szűrőt megadni. Az árak dollárban vannak, az értékelések ötös skálán.",
+    "unsupported": "Cím, szerző, műfaj, ár, kedvezmény, kiadási év vagy értékelés alapján segíthetek keresni, akár a kiemelt vagy legnépszerűbb könyvek között is.",
+    "limited": "A csevegő éppen túlterhelt. Próbáld újra egy perc múlva.",
+    "error": "Nem sikerült keresni a katalógusban. Kérjük, próbáld újra."
+  },
   "navigation": {
     "skipToContent": "Ugrás a fő tartalomra",
     "home": "Főoldal",

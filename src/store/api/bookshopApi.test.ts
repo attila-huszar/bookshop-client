@@ -802,10 +802,8 @@ describe('catalogue filter criteria', () => {
         { ...initial, price: [0, 50], publishYear: [2000, 2024] },
       ),
     ).toEqual({
-      discountPrice_gte: 0,
-      discountPrice_lte: 50,
-      publishYear_gte: 2000,
-      publishYear_lte: 2024,
+      discountPrice: ['gte:0', 'lte:50'],
+      publishYear: ['gte:2000', 'lte:2024'],
     })
   })
 
@@ -817,27 +815,27 @@ describe('catalogue filter criteria', () => {
     {
       name: 'lower price',
       filters: { price: [25, 100] },
-      expected: { discountPrice_gte: '25' },
+      expected: { discountPrice: 'gte:25' },
     },
     {
       name: 'upper price',
       filters: { price: [0, 75] },
-      expected: { discountPrice_lte: '75' },
+      expected: { discountPrice: 'lte:75' },
     },
     {
       name: 'zero upper price',
       filters: { price: [0, 0] },
-      expected: { discountPrice_lte: '0' },
+      expected: { discountPrice: 'lte:0' },
     },
     {
       name: 'lower publication year',
       filters: { publishYear: [2000, 2024] },
-      expected: { publishYear_gte: '2000' },
+      expected: { publishYear: 'gte:2000' },
     },
     {
       name: 'upper publication year',
       filters: { publishYear: [1900, 2000] },
-      expected: { publishYear_lte: '2000' },
+      expected: { publishYear: 'lte:2000' },
     },
   ])(
     'sends the $name bound without the unchanged bound',
@@ -876,8 +874,8 @@ describe('catalogue filter criteria', () => {
       page: '1',
       limit: '8',
       genre: 'Science & nature',
-      discount: '0',
-      rating_gte: '2.5',
+      discount: 'eq:0',
+      rating: 'gte:2.5',
     })
   })
 })
@@ -1125,12 +1123,10 @@ describe('Ky adapter', () => {
             itemsPerPage: 10,
             criteria: {
               genre: ['Science & nature', 'Fiction'],
-              discountPrice_gte: 0,
-              discountPrice_lte: 20,
-              discount_gte: 1,
-              publishYear_gte: 2000,
-              publishYear_lte: 2025,
-              rating_gte: 3.5,
+              discountPrice: ['gte:0', 'lte:20'],
+              discount: ['gte:1'],
+              publishYear: ['gte:2000', 'lte:2025'],
+              rating: ['gte:3.5'],
             },
           },
           { subscribe: false },
@@ -1143,15 +1139,13 @@ describe('Ky adapter', () => {
     const params = new URL(request.url).searchParams
 
     expect(params.getAll('genre')).toEqual(['Science & nature', 'Fiction'])
+    expect(params.getAll('discountPrice')).toEqual(['gte:0', 'lte:20'])
+    expect(params.getAll('publishYear')).toEqual(['gte:2000', 'lte:2025'])
     expect(Object.fromEntries(params)).toMatchObject({
       page: '2',
       limit: '10',
-      discountPrice_gte: '0',
-      discountPrice_lte: '20',
-      discount_gte: '1',
-      publishYear_gte: '2000',
-      publishYear_lte: '2025',
-      rating_gte: '3.5',
+      discount: 'gte:1',
+      rating: 'gte:3.5',
     })
     expect(request.headers.has('authorization')).toBe(false)
     expect(request.headers.get('ngrok-skip-browser-warning')).toBe(

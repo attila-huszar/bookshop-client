@@ -16,6 +16,12 @@ export const ROUTE = {
   CMS: 'cms',
 } as const
 
+export const cataloguePaths = [
+  ROUTE.HOME,
+  `/${ROUTE.BOOKS}`,
+  `/${ROUTE.BOOK}`,
+] as const
+
 export function pageTitle(titleKey: ParseKeys, count?: number) {
   return { titleKey, count }
 }

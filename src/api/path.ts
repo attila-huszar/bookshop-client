@@ -9,6 +9,7 @@ const P = {
   cms: 'cms',
   orders: 'orders',
   logs: 'logs',
+  chat: 'chat',
 } as const
 
 export const apiBaseUrl = __API_BASE_URL__
@@ -22,6 +23,7 @@ export const PATH = {
   news: P.news,
   orders: P.orders,
   searchOptions: P.searchOptions,
+  chat: P.chat,
   payments: {
     root: P.payments,
     byId: (paymentId: string) => `${P.payments}/${paymentId}`,

@@ -95,6 +95,22 @@
     "loading": "Loading language...",
     "loadError": "Unable to load this language."
   },
+  "chat": {
+    "title": "Ask the Bookshop",
+    "close": "Close",
+    "conversation": "Bookshop conversation",
+    "welcome": "Welcome! What would you like to read?",
+    "question": "Ask about books",
+    "send": "Send",
+    "stop": "Stop",
+    "searching": "Looking for books…",
+    "showing": "Showing {{shown}} of {{total}} matching books",
+    "rating": "{{rating}} out of 5",
+    "clarify": "Try giving a more specific author, title, or filter. Prices are in USD and ratings are out of five.",
+    "unsupported": "I can help you find books by title, author, genre, price, discount, publication year, or rating, including featured books and bestsellers.",
+    "limited": "Chat is busy. Please try again in a minute.",
+    "error": "The chat couldn’t search the catalogue. Please try again."
+  },
   "navigation": {
     "skipToContent": "Skip to main content",
     "home": "Home",
