@@ -138,7 +138,7 @@ export default defineConfig(({ command, mode }) => {
       env: {
         VITE_BASE_URL: 'http://localhost:5173',
         VITE_STRIPE_PUBLIC_KEY: 'pk_test_mock_stripe_key',
-        VITE_LOCIZE_PROJECT_ID: '',
+        VITE_I18N_CDN_URL: '',
       },
       coverage: {
         provider: 'istanbul',
