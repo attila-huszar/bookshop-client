@@ -2,6 +2,7 @@ import { MemoryRouter } from 'react-router'
 import { i18n } from '@/i18n'
 import type { DataMessagePart } from '@assistant-ui/react'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import {
   type CatalogueBook,
@@ -9,7 +10,7 @@ import {
   type CatalogueReply,
   ChatReplyKind,
 } from '@/api/chatModel'
-import { CatalogueResults } from './BookshopChat'
+import BookshopChat, { CatalogueResults } from './BookshopChat'
 
 await vi.hoisted(async () => {
   const { ReadableStream, TextDecoderStream, TransformStream } =
@@ -22,6 +23,14 @@ await vi.hoisted(async () => {
   vi.stubGlobal('ReadableStream', ReadableStream)
   vi.stubGlobal('TextDecoderStream', TextDecoderStream)
   vi.stubGlobal('TransformStream', TransformStream)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn()
+      unobserve = vi.fn()
+      disconnect = vi.fn()
+    },
+  )
 })
 
 const book: CatalogueBook = {
@@ -89,5 +98,22 @@ describe('BookshopChat catalogue replies', () => {
     renderReply({ kind: ChatReplyKind.Clarify })
 
     expect(screen.getByText(i18n.t('chat.clarify'))).toBeInTheDocument()
+  })
+})
+
+describe('BookshopChat panel', () => {
+  it('focuses the question input when opened', async () => {
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <BookshopChat />
+      </MemoryRouter>,
+    )
+
+    await user.click(screen.getByRole('button', { name: i18n.t('chat.title') }))
+
+    expect(
+      await screen.findByRole('textbox', { name: i18n.t('chat.question') }),
+    ).toHaveFocus()
   })
 })

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { matchPath, useLocation } from 'react-router'
 import {
@@ -161,6 +161,7 @@ export default function BookshopChat() {
   const { t } = useTranslation()
   const runtime = useLocalRuntime(chatModel)
   const [open, setOpen] = useState(false)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const titleId = useId()
   const { pathname } = useLocation()
   const isCatalogue = cataloguePaths.some((path) => matchPath(path, pathname))
@@ -187,6 +188,10 @@ export default function BookshopChat() {
           aria-labelledby={titleId}
           sideOffset={10}
           collisionPadding={12}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            inputRef.current?.focus({ preventScroll: true })
+          }}
           dissmissOnInteractOutside>
           <ChatHeader>
             <h2 id={titleId}>{t('chat.title')}</h2>
@@ -211,6 +216,7 @@ export default function BookshopChat() {
             <ChatComposer>
               <div>
                 <ChatInput
+                  ref={inputRef}
                   aria-label={t('chat.question')}
                   maxLength={validationLimits.chat.userMessageMaxLength}
                   rows={1}

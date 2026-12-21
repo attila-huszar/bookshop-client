@@ -5,22 +5,60 @@ import {
   MessagePrimitive,
   ThreadPrimitive,
 } from '@assistant-ui/react'
-import { styled } from 'styled-components'
+import { keyframes, styled } from 'styled-components'
 import { buttonInteractionStyles } from '@/styles/button.styles'
+import { media } from '@/styles/media.breakpoints'
+
+const chatTogglePulse = keyframes`
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+`
+
+const chatPanelOpen = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+`
 
 export const ChatAnchor = styled(AssistantModalPrimitive.Anchor)`
+  --chat-page-gutter: 1.5rem;
+  --chat-toggle-inset: 0.75rem;
+  --chat-page-inset: calc(var(--chat-page-gutter) + var(--chat-toggle-inset));
+
   position: fixed;
-  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
-  inset-block-end: max(0.75rem, env(safe-area-inset-bottom));
+  inset-inline-end: max(
+    var(--chat-page-inset),
+    calc((100vw - var(--max-width)) / 2 + var(--chat-toggle-inset)),
+    env(safe-area-inset-right)
+  );
+  inset-block-end: max(var(--chat-page-inset), env(safe-area-inset-bottom));
   z-index: 4;
+
+  ${media.down('sm')`
+    --chat-page-gutter: 1rem;
+  `}
 `
 
 export const ChatToggle = styled(AssistantModalPrimitive.Trigger)`
-  --chat-toggle-size: 2.75rem;
-  --chat-toggle-icon-size: 1.5rem;
+  --chat-toggle-size: 3.25rem;
+  --chat-toggle-icon-size: 1.75rem;
 
   ${buttonInteractionStyles}
   display: inline-flex;
+  position: relative;
   align-items: center;
   block-size: var(--chat-toggle-size);
   min-inline-size: var(--chat-toggle-size);
@@ -34,6 +72,28 @@ export const ChatToggle = styled(AssistantModalPrimitive.Trigger)`
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem;
+    border: 2px solid var(--color-primary);
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before,
+    &::after {
+      animation: ${chatTogglePulse} 1.6s ease-out forwards;
+    }
+
+    &::after {
+      animation-delay: 650ms;
+    }
+  }
 
   > svg {
     inline-size: var(--chat-toggle-icon-size);
@@ -86,6 +146,11 @@ export const ChatPanel = styled(AssistantModalPrimitive.Content)`
   background: var(--color-surface-container-lowest);
   color: var(--color-on-surface);
   box-shadow: var(--shadow-page);
+  transform-origin: var(--radix-popover-content-transform-origin, 100% 100%);
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${chatPanelOpen} 180ms ease-out;
+  }
 
   .chat-thread {
     display: flex;
@@ -170,7 +235,10 @@ export const ChatMessage = styled(MessagePrimitive.Root)<{ $user?: boolean }>`
   padding: 0.625rem 0.75rem;
   border: 1px solid var(--color-outline-variant);
   border-radius: 0.75rem;
-  background: var(--color-surface-container-lowest);
+  background: ${({ $user }) =>
+    $user
+      ? 'var(--color-tertiary-container)'
+      : 'var(--color-surface-container-lowest)'};
   overflow-wrap: anywhere;
 `
 
