@@ -7,12 +7,12 @@ import { asAsyncIterableStream, SSEEventDecoder } from 'assistant-stream/utils'
 import { isHTTPError } from 'ky'
 import { getApiError } from '@/helpers/errors'
 import { httpPolicy } from '@/constants/time'
+import { validationLimits } from '@/constants/validation'
 import { type Book, HttpErrorCode } from '@/types'
 import { baseRequest } from './baseRequest'
 import { PATH } from './path'
 
 export const catalogueDataName = 'catalogue'
-const assistantHistoryLimit = 1_000
 
 export const enum ChatReplyKind {
   Answer = 'answer',
@@ -199,7 +199,10 @@ function readHistoryContent(content: ThreadMessage['content']) {
       ? 'Catalogue cards in displayed order:'
       : 'No exact matches. Alternatives outside the price range:'
     const lineLimit = Math.floor(
-      (assistantHistoryLimit - heading.length - books.length) / books.length,
+      (validationLimits.chat.assistantMessageMaxLength -
+        heading.length -
+        books.length) /
+        books.length,
     )
     parts.push(heading)
 

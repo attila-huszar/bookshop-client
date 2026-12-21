@@ -23,6 +23,7 @@ import { IconButton } from '@/components/Button'
 import { formatCurrencyAmount } from '@/helpers/formatting'
 import { showBookCoverPlaceholder } from '@/helpers/images'
 import { defaultCurrency } from '@/constants/defaultValues'
+import { validationLimits } from '@/constants/validation'
 import { CommentDotsIcon, SpinnerIcon, XIcon } from '@/assets/svg'
 import {
   BookLink,
@@ -208,7 +209,7 @@ export default function BookshopChat() {
               <div>
                 <ChatInput
                   aria-label={t('chat.question')}
-                  maxLength={500}
+                  maxLength={validationLimits.chat.userMessageMaxLength}
                   rows={1}
                 />
                 <ThreadPrimitive.If running={false}>
