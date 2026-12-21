@@ -56,6 +56,14 @@ API codes, roles, statuses, and filters retain their wire representations. Types
 
 Expected 4xx responses and intentional cancellations remain quiet. Final server/network failures are reported after retries without query strings, cookies, or authorization headers. Log uploads bypass reporting to prevent recursion.
 
+## Storefront chat
+
+Chat is available on catalogue routes when the backend reports it enabled. The panel owns the conversation through `useLocalRuntime`; the streaming adapter in `src/api/chatModel.ts` owns the wire contract. Gemini decisions, catalogue searches, and continuation tokens belong to the [backend](../../bookshop-server/docs/architecture.md#api-response-and-error-contracts).
+
+Each completed assistant reply carries a server-signed continuation token in its metadata. Follow-ups send only the messages since that token plus the token itself; when the token expires or Gemini no longer has the interaction, the backend starts a fresh interaction and earlier context is dropped. Catalogue replies arrive as data parts and render as cards; the latest catalogue reply is also serialized into the outgoing messages (a numbered list with book id, title and author, price, and rating) because its results were rendered locally. All displayed book IDs are sent so comparisons can reference earlier cards.
+
+Text deltas stream into the preview as they arrive. Rate limiting and other request or stream failures become incomplete result kinds with a notice instead of thrown errors, so the conversation stays usable.
+
 ## Runtime and development
 
 `.node-version` pins Node.js; Vite produces static browser assets. Development runs local Vite alongside the [backend Docker stack](../../bookshop-server/docs/architecture.md#runtime-and-development).
