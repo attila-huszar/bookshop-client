@@ -106,14 +106,10 @@ export const chatModel: ChatModelAdapter = {
 function getChatRequest(messages: readonly ThreadMessage[]) {
   const history: { role: 'user' | 'assistant'; text: string }[] = []
   const catalogueBookIds = new Set<number>()
-  let continuation: { token: string; newMessageCount: number } | undefined
+  let token: string | undefined
 
-  for (
-    let index = messages.length - 1;
-    index >= 0 && history.length < 11;
-    index--
-  ) {
-    const message = messages[index]
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]
     if (
       !message ||
       message.role === 'system' ||
@@ -124,35 +120,45 @@ function getChatRequest(messages: readonly ThreadMessage[]) {
       continue
     }
 
-    const newMessageCount = history.length
     const { text, hasCatalogueData, bookIds } = readHistoryContent(
       message.content,
     )
-    if (text) {
-      history.push({ role: message.role, text })
-    }
-
     for (const id of bookIds) {
       catalogueBookIds.add(id)
     }
 
-    const token = message.metadata.custom.chatContinuation
     if (
-      !continuation &&
+      !token &&
       message.role === 'assistant' &&
-      typeof token === 'string'
+      typeof message.metadata.custom.chatContinuation === 'string'
     ) {
-      // Gemini already has this turn's answer. Database results were rendered locally.
-      continuation = {
-        token,
-        newMessageCount: hasCatalogueData ? history.length : newMessageCount,
+      token = message.metadata.custom.chatContinuation
+      // Gemini already has this turn's answer. A token message with catalogue
+      // data stays in the slice because its results were rendered locally;
+      // all older turns are dropped either way.
+      if (hasCatalogueData && text) {
+        history.push({ role: message.role, text })
       }
+      continue
+    }
+
+    if (token || !text) {
+      continue
+    }
+
+    const previous = history[history.length - 1]
+    const isRepeatedUserMessage =
+      message.role === 'user' &&
+      previous?.role === 'user' &&
+      previous.text === text
+    if (!isRepeatedUserMessage) {
+      history.push({ role: message.role, text })
     }
   }
 
   return {
     messages: history.reverse(),
-    continuation,
+    ...(token && { continuation: token }),
     ...(catalogueBookIds.size && { catalogueBookIds: [...catalogueBookIds] }),
   }
 }

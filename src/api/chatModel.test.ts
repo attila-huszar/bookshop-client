@@ -48,6 +48,15 @@ const assistantMetadata: ThreadAssistantMessage['metadata'] = {
   custom: {},
 }
 
+const failedAssistant: ThreadAssistantMessage = {
+  id: 'failed',
+  createdAt,
+  role: 'assistant',
+  content: [{ type: 'text', text: 'Partial answer' }],
+  status: { type: 'incomplete', reason: 'error' },
+  metadata: assistantMetadata,
+}
+
 function runChat(
   messages: readonly ThreadMessage[] = [question],
   abortSignal: AbortSignal = new AbortController().signal,
@@ -167,7 +176,7 @@ describe('Bookshop SSE chat', () => {
     expect((await updates.next()).done).toBe(true)
 
     expect(post.mock.lastCall?.[1].json).toEqual({
-      continuation: { token: 'signed-catalogue-turn', newMessageCount: 2 },
+      continuation: 'signed-catalogue-turn',
       catalogueBookIds: [17, 18],
       messages: [
         {
@@ -243,9 +252,67 @@ describe('Bookshop SSE chat', () => {
     const updates = runChat([answer, question])
     await updates.next()
     expect((await updates.next()).done).toBe(true)
-    expect(post.mock.lastCall?.[1].json).toMatchObject({
-      continuation: { token: 'signed-answer-turn', newMessageCount: 1 },
+    expect(post.mock.lastCall?.[1].json).toEqual({
+      continuation: 'signed-answer-turn',
+      messages: [{ role: 'user', text: 'What is the second one about?' }],
     })
+  })
+
+  it('keeps catalogue book ids from older turns without their text', async () => {
+    const olderCatalogue: ThreadAssistantMessage = {
+      id: 'older-catalogue',
+      createdAt,
+      role: 'assistant',
+      content: [
+        {
+          type: 'data',
+          name: 'catalogue',
+          data: {
+            kind: ChatReplyKind.Results,
+            total: 1,
+            books: [
+              {
+                id: 17,
+                title: 'Dune',
+                author: 'Herbert',
+                discountPrice: 10,
+                rating: 4.5,
+              },
+            ],
+          },
+        },
+      ],
+      status: { type: 'complete', reason: 'stop' },
+      metadata: {
+        ...assistantMetadata,
+        custom: { chatContinuation: 'signed-older' },
+      },
+    }
+    const latestAnswer: ThreadAssistantMessage = {
+      id: 'latest-answer',
+      createdAt,
+      role: 'assistant',
+      content: [{ type: 'text', text: 'I recommend Great Expectations.' }],
+      status: { type: 'complete', reason: 'stop' },
+      metadata: {
+        ...assistantMetadata,
+        custom: { chatContinuation: 'signed-latest' },
+      },
+    }
+    const followUp: ThreadMessage = { ...question, id: 'question-2' }
+    respondWith(
+      encode('event: reply\ndata: {"kind":"answer","text":"Hello"}\n\n'),
+    )
+
+    const updates = runChat([olderCatalogue, question, latestAnswer, followUp])
+    await updates.next()
+
+    expect(post.mock.lastCall?.[1].json).toEqual({
+      continuation: 'signed-latest',
+      catalogueBookIds: [17],
+      messages: [{ role: 'user', text: 'What is the second one about?' }],
+    })
+    expect((await updates.next()).done).toBe(true)
   })
 
   it.each([
@@ -316,6 +383,43 @@ describe('Bookshop SSE chat', () => {
         },
       ],
       status: { type: 'incomplete', reason: 'error' },
+    })
+    expect((await updates.next()).done).toBe(true)
+  })
+
+  it('collapses repeated user messages left by failed turns', async () => {
+    const repeatedQuestion: ThreadMessage = { ...question, id: 'question-2' }
+    respondWith(
+      encode('event: reply\ndata: {"kind":"answer","text":"Hello"}\n\n'),
+    )
+
+    const updates = runChat([question, failedAssistant, repeatedQuestion])
+    await updates.next()
+
+    expect(post.mock.lastCall?.[1].json).toEqual({
+      messages: [{ role: 'user', text: 'What is the second one about?' }],
+    })
+    expect((await updates.next()).done).toBe(true)
+  })
+
+  it('keeps distinct user messages around failed turns', async () => {
+    const followUp: ThreadMessage = {
+      ...question,
+      id: 'follow-up',
+      content: [{ type: 'text', text: 'And the most expensive one?' }],
+    }
+    respondWith(
+      encode('event: reply\ndata: {"kind":"answer","text":"Hello"}\n\n'),
+    )
+
+    const updates = runChat([question, failedAssistant, followUp])
+    await updates.next()
+
+    expect(post.mock.lastCall?.[1].json).toEqual({
+      messages: [
+        { role: 'user', text: 'What is the second one about?' },
+        { role: 'user', text: 'And the most expensive one?' },
+      ],
     })
     expect((await updates.next()).done).toBe(true)
   })
