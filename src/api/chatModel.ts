@@ -1,9 +1,14 @@
 import type {
   ChatModelAdapter,
   ChatModelRunResult,
+  DataMessagePart,
   ThreadMessage,
 } from '@assistant-ui/react'
-import { asAsyncIterableStream, SSEEventDecoder } from 'assistant-stream/utils'
+import {
+  asAsyncIterableStream,
+  type SSEEvent,
+  SSEEventDecoder,
+} from 'assistant-stream/utils'
 import { isHTTPError } from 'ky'
 import { getApiError } from '@/helpers/errors'
 import { httpPolicy } from '@/constants/time'
@@ -163,6 +168,12 @@ function getChatRequest(messages: readonly ThreadMessage[]) {
   }
 }
 
+function isCatalogueReplyPart(
+  part: ThreadMessage['content'][number],
+): part is DataMessagePart<CatalogueReply> {
+  return part.type === 'data' && part.name === catalogueDataName
+}
+
 function readHistoryContent(content: ThreadMessage['content']) {
   let hasCatalogueData = false
   const bookIds: number[] = []
@@ -173,12 +184,12 @@ function readHistoryContent(content: ThreadMessage['content']) {
       continue
     }
 
-    if (part.type !== 'data' || part.name !== catalogueDataName) {
+    if (!isCatalogueReplyPart(part)) {
       continue
     }
 
     hasCatalogueData = true
-    const reply = part.data as CatalogueReply
+    const reply = part.data
     if (
       reply.kind !== ChatReplyKind.Results &&
       reply.kind !== ChatReplyKind.Comparison
@@ -232,7 +243,7 @@ function formatHistoryCard(
   return `${prefix}${label}${facts}`
 }
 
-async function* readChatEvents(response: Response) {
+async function* readChatEvents(response: Response): AsyncGenerator<SSEEvent> {
   if (
     !response.body ||
     !response.headers.get('Content-Type')?.startsWith('text/event-stream')

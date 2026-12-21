@@ -5,6 +5,7 @@ import {
   AssistantModalPrimitive,
   AssistantRuntimeProvider,
   ComposerPrimitive,
+  type DataMessagePart,
   makeAssistantDataUI,
   MessagePrimitive,
   ThreadPrimitive,
@@ -40,48 +41,50 @@ import {
   ChatWelcome,
 } from './BookshopChat.style'
 
-const CatalogueReplyUI = makeAssistantDataUI<CatalogueReply>({
-  name: catalogueDataName,
-  render: function CatalogueResults({ data }: { data: CatalogueReply }) {
-    const { t } = useTranslation()
+export function CatalogueResults({ data }: DataMessagePart<CatalogueReply>) {
+  const { t } = useTranslation()
 
-    if (data.kind === ChatReplyKind.Comparison) {
+  if (data.kind === ChatReplyKind.Comparison) {
+    return (
+      <ChatBookCards
+        caption={t(`chat.comparison.${data.metric}`)}
+        books={data.books}
+      />
+    )
+  }
+
+  if (data.kind !== ChatReplyKind.Results) {
+    return <p>{t(`chat.${data.kind}`)}</p>
+  }
+
+  if (!data.total) {
+    if (data.alternatives?.length) {
       return (
         <ChatBookCards
-          caption={t(`chat.comparison.${data.metric}`)}
-          books={data.books}
+          caption={t('chat.priceAlternatives')}
+          books={data.alternatives}
         />
       )
     }
 
-    if (data.kind !== ChatReplyKind.Results) {
-      return <p>{t(`chat.${data.kind}`)}</p>
-    }
+    return <p>{t('chat.noMatches')}</p>
+  }
 
-    if (!data.total) {
-      if (data.alternatives?.length) {
-        return (
-          <ChatBookCards
-            caption={t('chat.priceAlternatives')}
-            books={data.alternatives}
-          />
-        )
+  return (
+    <ChatBookCards
+      caption={
+        data.total > data.books.length
+          ? t('chat.showing', { shown: data.books.length, total: data.total })
+          : t('catalogue.matchingBooks', { count: data.total })
       }
+      books={data.books}
+    />
+  )
+}
 
-      return <p>{t('chat.noMatches')}</p>
-    }
-
-    return (
-      <ChatBookCards
-        caption={
-          data.total > data.books.length
-            ? t('chat.showing', { shown: data.books.length, total: data.total })
-            : t('catalogue.matchingBooks', { count: data.total })
-        }
-        books={data.books}
-      />
-    )
-  },
+const CatalogueReplyUI = makeAssistantDataUI<CatalogueReply>({
+  name: catalogueDataName,
+  render: CatalogueResults,
 })
 
 function ChatBookCards({
