@@ -52,18 +52,14 @@ type ChatReply = CatalogueReply | { kind: ChatReplyKind.Answer; text: string }
 
 export const chatModel: ChatModelAdapter = {
   async *run({ messages, abortSignal }) {
-    const signal = AbortSignal.any([
-      abortSignal,
-      AbortSignal.timeout(httpPolicy.requestTimeoutMs),
-    ])
-
     try {
       const response = await baseRequest.post(PATH.chat, {
         json: getChatRequest(messages),
         headers: { Accept: 'text/event-stream' },
-        signal,
+        signal: abortSignal,
         retry: 0,
         credentials: 'omit',
+        timeout: httpPolicy.chatRequestTimeoutMs,
       })
 
       let text = ''

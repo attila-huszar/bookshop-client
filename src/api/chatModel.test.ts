@@ -18,7 +18,11 @@ const { post } = await vi.hoisted(async () => {
     post: vi.fn<
       (
         path: string,
-        options: { json: unknown; signal: AbortSignal },
+        options: {
+          json: unknown
+          signal: AbortSignal
+          timeout?: number | false
+        },
       ) => Promise<Response>
     >(),
   }
@@ -44,10 +48,13 @@ const assistantMetadata: ThreadAssistantMessage['metadata'] = {
   custom: {},
 }
 
-function runChat(messages: readonly ThreadMessage[] = [question]) {
+function runChat(
+  messages: readonly ThreadMessage[] = [question],
+  abortSignal: AbortSignal = new AbortController().signal,
+) {
   const updates = chatModel.run({
     messages,
-    abortSignal: new AbortController().signal,
+    abortSignal,
     context: {},
     runConfig: {},
     unstable_getMessage: () => question,
@@ -265,12 +272,21 @@ describe('Bookshop SSE chat', () => {
     },
   )
 
-  it('keeps the browser deadline active after text begins streaming', async () => {
-    const deadline = new AbortController()
-    const timeout = vi
-      .spyOn(AbortSignal, 'timeout')
-      .mockReturnValueOnce(deadline.signal)
-    post.mockImplementationOnce((_, { signal }) =>
+  it('passes the assistant-ui signal and the chat timeout to ky', async () => {
+    respondWith(
+      encode('event: reply\ndata: {"kind":"answer","text":"Hello"}\n\n'),
+    )
+    const abortSignal = new AbortController().signal
+    const updates = runChat([question], abortSignal)
+    await updates.next()
+
+    expect(post.mock.lastCall?.[1].signal).toBe(abortSignal)
+    expect(post.mock.lastCall?.[1].timeout).toBe(15_000)
+    expect((await updates.next()).done).toBe(true)
+  })
+
+  it('replaces preview text with a notice when the stream fails mid-way', async () => {
+    post.mockImplementationOnce(() =>
       Promise.resolve(
         eventStream(
           new ReadableStream({
@@ -278,23 +294,19 @@ describe('Bookshop SSE chat', () => {
               controller.enqueue(
                 encode('event: text\ndata: "Partial answer"\n\n'),
               )
-              signal.addEventListener(
-                'abort',
-                () => controller.error(signal.reason),
-                { once: true },
-              )
+            },
+            pull(controller) {
+              controller.error(new Error('Socket closed'))
             },
           }),
         ),
       ),
     )
     const updates = runChat()
-    await updates.next()
 
-    deadline.abort(new DOMException('Chat deadline elapsed', 'TimeoutError'))
-
-    expect(timeout).toHaveBeenCalledWith(10_000)
-    expect(post.mock.lastCall?.[1].signal.aborted).toBe(true)
+    expect((await updates.next()).value).toEqual({
+      content: [{ type: 'text', text: 'Partial answer' }],
+    })
     expect((await updates.next()).value).toEqual({
       content: [
         {
