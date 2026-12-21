@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { matchPath, Outlet, useLocation } from 'react-router'
-import { cataloguePaths } from '@/routes/route'
+import { Outlet } from 'react-router'
 import { useChatAvailabilityQuery } from '@/store/api/chatApi'
 import { Footer } from '@/components/Footer'
 import { ExtraSpace, Header } from '@/components/Header'
@@ -14,11 +13,7 @@ const BookshopChat = lazy(
 
 export function Layout() {
   const { t } = useTranslation()
-  const { pathname } = useLocation()
-  const isCatalogue = cataloguePaths.some((path) => matchPath(path, pathname))
-  const { data: chatAvailability } = useChatAvailabilityQuery(undefined, {
-    skip: !isCatalogue,
-  })
+  const { data: chatAvailability } = useChatAvailabilityQuery()
 
   return (
     <StyledLayout>
@@ -32,7 +27,7 @@ export function Layout() {
         </Suspense>
       </MainContent>
       <Footer />
-      {isCatalogue && chatAvailability?.enabled && (
+      {chatAvailability?.enabled && (
         <Suspense fallback={null}>
           <BookshopChat />
         </Suspense>

@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { matchPath, useLocation } from 'react-router'
 import {
   AssistantModalPrimitive,
   AssistantRuntimeProvider,
@@ -17,7 +18,7 @@ import {
   chatModel,
   ChatReplyKind,
 } from '@/api/chatModel'
-import { ROUTE } from '@/routes/route'
+import { cataloguePaths, ROUTE } from '@/routes/route'
 import { IconButton } from '@/components/Button'
 import { formatCurrencyAmount } from '@/helpers/formatting'
 import { showBookCoverPlaceholder } from '@/helpers/images'
@@ -157,6 +158,14 @@ export default function BookshopChat() {
   const runtime = useLocalRuntime(chatModel)
   const [open, setOpen] = useState(false)
   const titleId = useId()
+  const { pathname } = useLocation()
+  const isCatalogue = cataloguePaths.some((path) => matchPath(path, pathname))
+
+  // Stays mounted across routes so the runtime keeps the conversation;
+  // only the panel itself is hidden outside catalogue routes.
+  if (!isCatalogue) {
+    return null
+  }
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
