@@ -10,11 +10,8 @@ import * as usersTransport from '@/api/users'
 import { PublicRoute } from '@/routes/PublicRoute/PublicRoute'
 import { bookshopApi } from '@/store/api/bookshopApi'
 import { usersApi } from '@/store/api/usersApi'
-import {
-  authSessionRefreshed,
-  authSessionRestorationStarted,
-} from '@/store/slices/auth'
 import { createAppStore } from '@/store/store'
+import { bootstrapSession } from '@/store/thunks/auth'
 import { Login } from '@/pages/Login/Login'
 import { Registration } from '@/pages/Registration/Registration'
 import type { LoginResponse } from '@/types'
@@ -104,29 +101,45 @@ function renderAuth(registration: ReactNode = <Registration />) {
   )
 }
 
-it('keeps auth fields editable and blocks submissions while the session loads', async () => {
-  store.dispatch(authSessionRestorationStarted())
+it('allows submissions while the session is still loading', async () => {
+  const restoration = deferred<{ accessToken: string | null }>()
+  vi.spyOn(usersTransport, 'retrieveAuthTokens').mockReturnValueOnce(
+    restoration.promise,
+  )
+  void store.dispatch(bootstrapSession())
   renderAuth()
 
   expect(screen.getByRole('textbox', { name: 'Email' })).toBeEnabled()
-  expect(screen.getByRole('button', { name: 'Login' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Login' })).toBeEnabled()
   expect(
     screen.getByRole('button', { name: 'Continue with Google' }),
-  ).toBeDisabled()
+  ).toBeEnabled()
 
   await userEvent.click(screen.getByRole('link', { name: 'Register' }))
 
   expect(screen.getByLabelText('First Name')).toBeEnabled()
-  expect(screen.getByRole('button', { name: 'Register' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Register' })).toBeEnabled()
 
-  act(() => {
-    store.dispatch(authSessionRefreshed(null))
+  await userEvent.click(screen.getByRole('link', { name: 'Login' }))
+  await userEvent.type(
+    screen.getByRole('textbox', { name: 'Email' }),
+    'jane@example.com',
+  )
+  await userEvent.type(screen.getByLabelText('Password'), 'old')
+  await userEvent.click(screen.getByRole('button', { name: 'Login' }))
+
+  await waitFor(() =>
+    expect(usersTransport.postUserLogin).toHaveBeenCalledOnce(),
+  )
+  expect(await screen.findByText('Home page')).toBeInTheDocument()
+  expect(store.getState().auth.accessToken).toBe(account.accessToken)
+
+  await act(async () => {
+    restoration.reject(new Error('Offline'))
+    await restoration.promise.catch(() => undefined)
   })
 
-  expect(screen.getByRole('button', { name: 'Register' })).toBeEnabled()
-  expect(
-    screen.getByRole('button', { name: 'Continue with Google' }),
-  ).toBeEnabled()
+  expect(store.getState().auth.accessToken).toBe(account.accessToken)
 })
 
 it.each([
