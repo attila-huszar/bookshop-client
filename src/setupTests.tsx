@@ -1,9 +1,22 @@
 import '@testing-library/jest-dom/vitest'
 import React from 'react'
 import { vi } from 'vitest'
+import en from '../public/locales/en.json'
+import hu from '../public/locales/hu.json'
 import { i18n } from './i18n'
 
 globalThis.React = React
+
+// Pre-load translations so tests don't depend on fetch for i18n.
+beforeAll(async () => {
+  if (!i18n.isInitialized) {
+    await new Promise<void>((resolve) => {
+      i18n.on('initialized', () => resolve())
+    })
+  }
+  i18n.addResourceBundle('en', 'translation', en, true, true)
+  i18n.addResourceBundle('hu', 'translation', hu, true, true)
+})
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = vi.fn(function (
