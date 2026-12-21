@@ -6,7 +6,7 @@ export const enum TimeMs {
   ThreeSeconds = 3 * OneSecond,
   FiveSeconds = 5 * OneSecond,
   TenSeconds = 10 * OneSecond,
-  FifteenSeconds = 15 * OneSecond,
+  TwentySeconds = 20 * OneSecond,
   ThirtySeconds = 30 * OneSecond,
 }
 
@@ -32,7 +32,7 @@ export const uiTiming = {
 export const httpPolicy = {
   retryLimit: 3,
   requestTimeoutMs: TimeMs.TenSeconds,
-  chatRequestTimeoutMs: TimeMs.FifteenSeconds,
+  chatRequestTimeoutMs: TimeMs.TwentySeconds,
 } as const
 
 export const sessionRetryPolicy = {

@@ -348,7 +348,7 @@ describe('Bookshop SSE chat', () => {
     await updates.next()
 
     expect(post.mock.lastCall?.[1].signal).toBe(abortSignal)
-    expect(post.mock.lastCall?.[1].timeout).toBe(15_000)
+    expect(post.mock.lastCall?.[1].timeout).toBe(20_000)
     expect((await updates.next()).done).toBe(true)
   })
 
