@@ -69,19 +69,19 @@ describe('local translations', () => {
     expect(document.documentElement.lang).toBe('en')
   })
 
-  it('loads the saved Hungarian preference at startup', async () => {
+  it('loads only Hungarian for the saved preference at startup', async () => {
     localStorage.setItem('language', 'hu')
-    vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
+    const request = vi.spyOn(globalThis, 'fetch').mockImplementation((url) => {
       if (url === '/locales/hu.json') {
         return Promise.resolve(Response.json(hu))
-      }
-      if (url === '/locales/en.json') {
-        return Promise.resolve(Response.json(en))
       }
       return Promise.reject(new Error(`Unexpected URL: ${urlToString(url)}`))
     })
     await importTranslations()
 
+    expect(request.mock.calls.map(([url]) => url)).not.toContain(
+      '/locales/en.json',
+    )
     expect(translations.i18n.resolvedLanguage).toBe('hu')
     expect(
       translations.i18n.t('terms.orderButton', {

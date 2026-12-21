@@ -5,10 +5,11 @@ import HttpBackend from 'i18next-http-backend'
 import { log } from '@/api/logs'
 import { localStorageAdapter } from '@/helpers/browserStorage'
 
-export type ShopLanguage = 'en' | 'hu'
-export const languageStorageKey = 'language'
+const supportedLngs = ['en', 'hu'] as const
 
-const i18nCdnUrl = import.meta.env.VITE_I18N_CDN_URL?.trim()
+export type ShopLanguage = (typeof supportedLngs)[number]
+const defaultLanguage: ShopLanguage = 'en'
+export const languageStorageKey = 'language'
 
 function supportedLanguage(language: unknown): ShopLanguage | undefined {
   if (typeof language !== 'string') {
@@ -17,15 +18,11 @@ function supportedLanguage(language: unknown): ShopLanguage | undefined {
 
   const baseLanguage = language.toLowerCase().split('-')[0]
 
-  if (baseLanguage === 'en' || baseLanguage === 'hu') {
-    return baseLanguage
-  }
-
-  return undefined
+  return supportedLngs.find((supported) => supported === baseLanguage)
 }
 
 export function shopLanguage(language: string | undefined): ShopLanguage {
-  return supportedLanguage(language) ?? 'en'
+  return supportedLanguage(language) ?? defaultLanguage
 }
 
 function storedLanguage(): ShopLanguage | undefined {
@@ -48,13 +45,27 @@ function browserLanguage(): ShopLanguage | undefined {
     .find((language) => language !== undefined)
 }
 
+const i18nCdnUrl = import.meta.env.VITE_I18N_CDN_URL?.trim()
+const localLocalePath = '/locales/{{lng}}.json'
+const backend = i18nCdnUrl
+  ? {
+      backends: [HttpBackend, HttpBackend],
+      backendOptions: [
+        { loadPath: `${i18nCdnUrl}/{{lng}}.json` },
+        { loadPath: localLocalePath },
+      ],
+    }
+  : {
+      backends: [HttpBackend],
+      backendOptions: [{ loadPath: localLocalePath }],
+    }
+
 export const i18n: I18n = i18next.createInstance()
 
 i18n.use(ChainedBackend).use(initReactI18next)
 
 i18n.on('languageChanged', (language: string) => {
-  const selected = shopLanguage(i18n.resolvedLanguage ?? language)
-  document.documentElement.lang = selected
+  document.documentElement.lang = shopLanguage(language)
 })
 
 export function listenForLanguageChanges() {
@@ -99,18 +110,9 @@ export function listenForLanguageChanges() {
 }
 
 void i18n.init({
-  lng: storedLanguage() ?? browserLanguage() ?? 'en',
-  fallbackLng: 'en',
-  supportedLngs: ['en', 'hu'],
-  backend: {
-    backends: i18nCdnUrl ? [HttpBackend, HttpBackend] : [HttpBackend],
-    backendOptions: i18nCdnUrl
-      ? [
-          { loadPath: `${i18nCdnUrl}/{{lng}}.json` },
-          { loadPath: '/locales/{{lng}}.json' },
-        ]
-      : [{ loadPath: '/locales/{{lng}}.json' }],
-  },
+  lng: storedLanguage() ?? browserLanguage() ?? defaultLanguage,
+  supportedLngs,
+  backend,
   interpolation: { escapeValue: false },
   react: { bindI18nStore: 'added' },
 })

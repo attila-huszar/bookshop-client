@@ -48,7 +48,7 @@ CMS order creation is disabled. Only customer/shipping corrections are editable;
 
 ## Localization and API contracts
 
-i18next bundles English and Hungarian with the app and uses English as a fallback. Saved preferences override browser detection. Document language, dates, amounts, and Stripe Elements follow the active language. Tabs adopt saved preferences without writing them back to storage.
+i18next loads English and Hungarian on demand without an English fallback. Saved preferences override browser detection. Document language, dates, amounts, and Stripe Elements follow the active language. Tabs adopt saved preferences without writing them back to storage.
 
 When configured, Locize refreshes each selected language in the background once per page load. The app renders from bundled translations immediately and overlays published strings as they arrive. Translation publishes follow the CDN's cache policy and take effect independently of app deploys.
 
