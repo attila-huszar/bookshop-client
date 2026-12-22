@@ -112,42 +112,45 @@ function getChatRequest(messages: readonly ThreadMessage[]) {
   const history: { role: 'user' | 'assistant'; text: string }[] = []
   const catalogueBookIds = new Set<number>()
   let token: string | undefined
+  let tokenIndex = -1
 
   for (let i = messages.length - 1; i >= 0; i--) {
     const message = messages[i]
-    if (
-      !message ||
-      message.role === 'system' ||
-      (message.role === 'assistant' &&
-        (message.status.type !== 'complete' ||
-          message.status.reason !== 'stop'))
-    ) {
+    if (!isChatHistoryMessage(message)) {
       continue
     }
 
-    const { text, hasCatalogueData, bookIds } = readHistoryContent(
-      message.content,
-    )
-    for (const id of bookIds) {
+    for (const id of readCatalogueBookIds(message.content)) {
       catalogueBookIds.add(id)
     }
 
     if (
-      !token &&
+      tokenIndex === -1 &&
       message.role === 'assistant' &&
       typeof message.metadata.custom.chatContinuation === 'string'
     ) {
       token = message.metadata.custom.chatContinuation
+      tokenIndex = i
+    }
+  }
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]
+    if (!isChatHistoryMessage(message) || (tokenIndex >= 0 && i < tokenIndex)) {
+      continue
+    }
+
+    const { text, hasCatalogueData } = readHistoryContent(message.content)
+    if (i === tokenIndex) {
       // Gemini already has this turn's answer. A token message with catalogue
-      // data stays in the slice because its results were rendered locally;
-      // all older turns are dropped either way.
+      // data stays in the slice because its results were rendered locally.
       if (hasCatalogueData && text) {
         history.push({ role: message.role, text })
       }
       continue
     }
 
-    if (token || !text) {
+    if (!text) {
       continue
     }
 
@@ -168,10 +171,51 @@ function getChatRequest(messages: readonly ThreadMessage[]) {
   }
 }
 
+type ChatHistoryMessage = ThreadMessage & { role: 'user' | 'assistant' }
+
+function isChatHistoryMessage(
+  message: ThreadMessage | undefined,
+): message is ChatHistoryMessage {
+  return Boolean(
+    message &&
+    message.role !== 'system' &&
+    (message.role !== 'assistant' ||
+      (message.status.type === 'complete' && message.status.reason === 'stop')),
+  )
+}
+
 function isCatalogueReplyPart(
   part: ThreadMessage['content'][number],
 ): part is DataMessagePart<CatalogueReply> {
   return part.type === 'data' && part.name === catalogueDataName
+}
+
+function readCatalogueBookIds(content: ThreadMessage['content']) {
+  const bookIds: number[] = []
+
+  for (const part of content) {
+    if (!isCatalogueReplyPart(part)) {
+      continue
+    }
+
+    const reply = part.data
+    if (
+      reply.kind !== ChatReplyKind.Results &&
+      reply.kind !== ChatReplyKind.Comparison
+    ) {
+      continue
+    }
+
+    const books =
+      reply.kind === ChatReplyKind.Results && !reply.books.length
+        ? (reply.alternatives ?? [])
+        : reply.books
+    for (const book of books) {
+      bookIds.push(book.id)
+    }
+  }
+
+  return bookIds
 }
 
 function readHistoryContent(content: ThreadMessage['content']) {
