@@ -125,10 +125,9 @@ describe('Filter', () => {
         itemsPerPage: 8,
         criteria: {
           genre: ['Fiction'],
-          discountPrice_gte: 10,
-          discountPrice_lte: 50,
-          publishYear_gte: 1990,
-          rating_gte: 2.5,
+          discountPrice: ['gte:10', 'lte:50'],
+          publishYear: ['gte:1990'],
+          rating: ['gte:2.5'],
         },
       })
     })

@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { ROUTE } from '@/routes/route'
-import { userSelector } from '@/store/selectors'
 import { googleLogin } from '@/store/thunks/auth'
 import { toast } from '@/components/AppToaster'
 import { GoogleSignIn } from '@/components/GoogleSignIn/GoogleSignIn'
-import { useAppDispatch, useAppSelector } from '@/hooks/redux'
+import { useAppDispatch } from '@/hooks/redux'
 import { useComponentLifetime } from '@/hooks/useComponentLifetime'
 import { getErrorMessage } from '@/helpers/errors'
 import { googleClientId } from '@/constants/envConfig'
@@ -20,13 +19,10 @@ import type { AuthSubmission } from './AuthorizationMenu.types'
 export function AuthorizationMenu() {
   const { t, i18n } = useTranslation()
   const dispatch = useAppDispatch()
-  const isSessionLoading = useAppSelector(
-    (state) => userSelector(state).userIsLoading,
-  )
   const navigate = useNavigate()
   const [submission, setSubmission] =
     useState<AuthSubmission['submission']>(null)
-  const submitDisabled = isSessionLoading || submission !== null
+  const submitDisabled = submission !== null
   const submissionLockRef = useRef(false)
   const lifetimeRef = useComponentLifetime()
 
@@ -36,11 +32,7 @@ export function AuthorizationMenu() {
     source,
     submit,
   ) => {
-    if (
-      !lifetimeRef.current?.active ||
-      isSessionLoading ||
-      submissionLockRef.current
-    ) {
+    if (!lifetimeRef.current?.active || submissionLockRef.current) {
       return
     }
 
