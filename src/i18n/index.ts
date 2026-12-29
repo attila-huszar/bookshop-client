@@ -1,23 +1,15 @@
 import { initReactI18next } from 'react-i18next'
 import i18next, { type i18n as I18n } from 'i18next'
+import ChainedBackend from 'i18next-chained-backend'
+import HttpBackend from 'i18next-http-backend'
 import { log } from '@/api/logs'
 import { localStorageAdapter } from '@/helpers/browserStorage'
-import en from './locales/en.json'
-import hu from './locales/hu.json'
 
-export type ShopLanguage = 'en' | 'hu'
+const supportedLngs = ['en', 'hu'] as const
+
+export type ShopLanguage = (typeof supportedLngs)[number]
+const defaultLanguage: ShopLanguage = 'en'
 export const languageStorageKey = 'language'
-
-const locizeProjectId = import.meta.env.VITE_LOCIZE_PROJECT_ID?.trim()
-
-const requestedLanguages = new Set<ShopLanguage>()
-
-const locizeBackend = locizeProjectId
-  ? import('i18next-locize-backend').then(
-      ({ default: LocizeBackend }) =>
-        new LocizeBackend({ projectId: locizeProjectId }),
-    )
-  : undefined
 
 function supportedLanguage(language: unknown): ShopLanguage | undefined {
   if (typeof language !== 'string') {
@@ -26,15 +18,11 @@ function supportedLanguage(language: unknown): ShopLanguage | undefined {
 
   const baseLanguage = language.toLowerCase().split('-')[0]
 
-  if (baseLanguage === 'en' || baseLanguage === 'hu') {
-    return baseLanguage
-  }
-
-  return undefined
+  return supportedLngs.find((supported) => supported === baseLanguage)
 }
 
 export function shopLanguage(language: string | undefined): ShopLanguage {
-  return supportedLanguage(language) ?? 'en'
+  return supportedLanguage(language) ?? defaultLanguage
 }
 
 function storedLanguage(): ShopLanguage | undefined {
@@ -57,39 +45,27 @@ function browserLanguage(): ShopLanguage | undefined {
     .find((language) => language !== undefined)
 }
 
-export const i18n: I18n = i18next.createInstance().use(initReactI18next)
+const i18nCdnUrl = import.meta.env.VITE_I18N_CDN_URL?.trim()
+const localLocalePath = '/locales/{{lng}}.json'
+const backend = i18nCdnUrl
+  ? {
+      backends: [HttpBackend, HttpBackend],
+      backendOptions: [
+        { loadPath: `${i18nCdnUrl}/{{lng}}.json` },
+        { loadPath: localLocalePath },
+      ],
+    }
+  : {
+      backends: [HttpBackend],
+      backendOptions: [{ loadPath: localLocalePath }],
+    }
 
-function refreshTranslations(language: ShopLanguage) {
-  if (!locizeBackend || requestedLanguages.has(language)) {
-    return
-  }
+export const i18n: I18n = i18next.createInstance()
 
-  requestedLanguages.add(language)
-
-  void locizeBackend
-    .then((backend) => {
-      backend.read(language, 'translation', (error, resources) => {
-        const hasResources =
-          resources &&
-          typeof resources === 'object' &&
-          !Array.isArray(resources)
-
-        if (error || !hasResources) {
-          return
-        }
-
-        i18n.addResourceBundle(language, 'translation', resources, true, true)
-      })
-    })
-    .catch(() => {
-      // The bundled translations remain available if the backend fails to load.
-    })
-}
+i18n.use(ChainedBackend).use(initReactI18next)
 
 i18n.on('languageChanged', (language: string) => {
-  const selected = shopLanguage(i18n.resolvedLanguage ?? language)
-  document.documentElement.lang = selected
-  refreshTranslations(selected)
+  document.documentElement.lang = shopLanguage(language)
 })
 
 export function listenForLanguageChanges() {
@@ -133,16 +109,10 @@ export function listenForLanguageChanges() {
   }
 }
 
-const resources = {
-  en: { translation: en },
-  hu: { translation: hu },
-}
-
 void i18n.init({
-  lng: storedLanguage() ?? browserLanguage() ?? 'en',
-  fallbackLng: 'en',
-  supportedLngs: ['en', 'hu'],
-  resources: locizeBackend ? structuredClone(resources) : resources,
+  lng: storedLanguage() ?? browserLanguage() ?? defaultLanguage,
+  supportedLngs,
+  backend,
   interpolation: { escapeValue: false },
   react: { bindI18nStore: 'added' },
 })

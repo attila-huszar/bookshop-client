@@ -1,7 +1,13 @@
 import babel from '@rolldown/plugin-babel'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { fileURLToPath } from 'url'
-import { defineConfig, loadEnv, searchForWorkspaceRoot, withFilter } from 'vite'
+import {
+  defineConfig,
+  loadEnv,
+  normalizePath,
+  searchForWorkspaceRoot,
+  withFilter,
+} from 'vite'
 import svgr from 'vite-plugin-svgr'
 
 export default defineConfig(({ command, mode }) => {
@@ -46,6 +52,15 @@ export default defineConfig(({ command, mode }) => {
       proxy,
       fs: {
         allow: [searchForWorkspaceRoot(process.cwd())],
+        deny: [
+          '.env',
+          '.env.*',
+          '*.{crt,pem,key,p12,pfx,cer,der}',
+          '.npmrc',
+          '.yarnrc.yml',
+          '**/.git/**',
+          `${normalizePath(fileURLToPath(new URL('./tmp/', import.meta.url)))}**`,
+        ],
       },
     },
     build: {
@@ -94,7 +109,14 @@ export default defineConfig(({ command, mode }) => {
                 priority: 30,
               },
               {
+                name: 'chat-vendor',
+                includeDependenciesRecursively: false,
+                test: /node_modules[\\/](?:@assistant-ui|assistant-stream|@radix-ui|radix-ui|@floating-ui)[\\/]/,
+                priority: 25,
+              },
+              {
                 name: 'vendor',
+                entriesAware: true,
                 test: /node_modules[\\/]/,
                 priority: 0,
               },
@@ -116,7 +138,7 @@ export default defineConfig(({ command, mode }) => {
       env: {
         VITE_BASE_URL: 'http://localhost:5173',
         VITE_STRIPE_PUBLIC_KEY: 'pk_test_mock_stripe_key',
-        VITE_LOCIZE_PROJECT_ID: '',
+        VITE_I18N_CDN_URL: '',
       },
       coverage: {
         provider: 'istanbul',

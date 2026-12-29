@@ -25,9 +25,7 @@ export default defineConfig(
       globals: globals.browser,
       parser: tseslint.parser,
       parserOptions: {
-        projectService: {
-          EXPERIMENTAL_backend: 'tsgo',
-        },
+        projectService: true,
       },
     },
     plugins: {

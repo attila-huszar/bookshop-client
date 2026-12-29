@@ -1,4 +1,4 @@
-import type { BookCriteria, Filters } from '@/types'
+import type { BookComparison, BookCriteria, Filters } from '@/types'
 
 export type BooksQueryArgs = {
   currentPage: number
@@ -24,13 +24,18 @@ export function buildBookCriteria(
   for (const [field, range, initialRange] of ranges) {
     const [min, max] = range
     const [initialMin = -Infinity, initialMax = Infinity] = initialRange
+    const bounds: BookComparison[] = []
 
     if (min !== undefined && min > initialMin) {
-      criteria[`${field}_gte`] = min
+      bounds.push(`gte:${min}`)
     }
 
     if (max !== undefined && max < initialMax) {
-      criteria[`${field}_lte`] = max
+      bounds.push(`lte:${max}`)
+    }
+
+    if (bounds.length > 0) {
+      criteria[field] = bounds
     }
   }
 
@@ -39,13 +44,13 @@ export function buildBookCriteria(
   }
 
   if (filters.discount === 'discountOnly') {
-    criteria.discount_gte = 1
+    criteria.discount = ['gte:1']
   } else if (filters.discount === 'fullPriceOnly') {
-    criteria.discount = 0
+    criteria.discount = ['eq:0']
   }
 
   if (filters.rating > 1) {
-    criteria.rating_gte = filters.rating
+    criteria.rating = [`gte:${filters.rating}`]
   }
 
   return Object.keys(criteria).length ? criteria : undefined
@@ -62,10 +67,8 @@ export function booksSearchParams({
   })
 
   for (const [key, value] of Object.entries(criteria ?? {})) {
-    if (value !== undefined) {
-      for (const item of Array.isArray(value) ? value : [value]) {
-        params.append(key, String(item))
-      }
+    for (const item of value ?? []) {
+      params.append(key, item)
     }
   }
 

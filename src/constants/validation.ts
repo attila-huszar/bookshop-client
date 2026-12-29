@@ -31,6 +31,11 @@ export const validationLimits = {
   discountMaxPercent: 100,
   terms: { contentMaxLength: 20_000 },
   search: { minLength: 2, maxLength: 100 },
+  // Mirrors chatRequestSchema in ../bookshop-server/src/validation/chatSchemas.ts.
+  chat: {
+    userMessageMaxLength: 500,
+    assistantMessageMaxLength: 1_000,
+  },
   emailOutbox: {
     searchMinLength: 2,
     searchMaxLength: 200,

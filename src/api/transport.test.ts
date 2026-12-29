@@ -736,13 +736,22 @@ describe('Ky transport through payment endpoints', () => {
   })
 
   it('uploads multipart data and relies on Ky to throw for unsuccessful responses', async () => {
-    const form = new FormData()
-
-    form.append(
-      'image',
-      new Blob(['image'], { type: 'image/png' }),
-      'cover.png',
-    )
+    // jsdom 31 Blobs cannot be read by Vitest's compat layer, so build a
+    // Node-native multipart form through Response.formData() instead.
+    const form = await new Response(
+      [
+        '--boundary',
+        'Content-Disposition: form-data; name="image"; filename="cover.png"',
+        'Content-Type: image/png',
+        '',
+        'image',
+        '--boundary--',
+        '',
+      ].join('\r\n'),
+      {
+        headers: { 'content-type': 'multipart/form-data; boundary=boundary' },
+      },
+    ).formData()
     fetchMock.mockResolvedValueOnce(jsonResponse({ url: '/cover.png' }))
     expect(await uploadProductImage(form)).toEqual({ url: '/cover.png' })
     const request = requestOf(fetchMock.mock.calls[0]![0])

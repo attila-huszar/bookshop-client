@@ -265,10 +265,6 @@ export const SortableColumn = styled.th`
     block-size: 1rem;
     color: var(--color-on-surface-variant);
   }
-
-  &[aria-sort] > button > svg {
-    color: var(--color-on-primary-container);
-  }
 `
 
 export const StyledTable = styled.div.attrs({ role: 'region', tabIndex: 0 })`
