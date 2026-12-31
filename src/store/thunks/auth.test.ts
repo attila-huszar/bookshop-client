@@ -259,21 +259,16 @@ describe('authentication workflows', () => {
     },
   )
 
-  it.each(['refresh', 'session-check'] as const)(
-    'handles an unreadable account identity during %s',
-    async (mode) => {
-      vi.spyOn(usersTransport, 'retrieveAuthTokens').mockResolvedValue({
-        accessToken: 'unreadable-new-token',
-      })
+  it('clears private data when the refreshed identity is unreadable', async () => {
+    vi.spyOn(usersTransport, 'retrieveAuthTokens').mockResolvedValue({
+      accessToken: 'unreadable-new-token',
+    })
 
-      await store.dispatch(fetchAuthTokens(mode)).unwrap()
+    await store.dispatch(fetchAuthTokens()).unwrap()
 
-      expect(store.getState().auth.accessToken).toBe('unreadable-new-token')
-      expect(userSelector(store.getState()).userData).toEqual(
-        mode === 'session-check' ? null : profile,
-      )
-    },
-  )
+    expect(store.getState().auth.accessToken).toBe('unreadable-new-token')
+    expect(userSelector(store.getState()).userData).toBeNull()
+  })
 
   it.each(['login', 'logout'])(
     'invalidates an older refresh as soon as %s starts, preserving the current session until completion',

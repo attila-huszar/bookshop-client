@@ -71,7 +71,6 @@ function tokenUserId(token: string | null): string | undefined {
 function shouldClearSessionCache(
   previousToken: string | null,
   nextToken: string | null,
-  clearOnUnknownIdentity = false,
   hasActiveCheckout = false,
 ): boolean {
   // A cold start without an active checkout has nothing private to clear.
@@ -86,11 +85,7 @@ function shouldClearSessionCache(
   const previousUser = tokenUserId(previousToken)
   const nextUser = tokenUserId(nextToken)
 
-  if (previousUser && nextUser) {
-    return previousUser !== nextUser
-  }
-
-  return clearOnUnknownIdentity && previousToken !== nextToken
+  return previousUser !== nextUser
 }
 
 /** On a cold start, only an active checkout can hold private query data. */
@@ -202,7 +197,6 @@ export const fetchAuthTokens = createAsyncThunk<
         shouldClearSessionCache(
           previousToken,
           tokens.accessToken,
-          mode === 'session-check',
           hasActiveCheckout(getState()),
         )
       ) {
