@@ -8,6 +8,7 @@ export const enum TimeMs {
   TenSeconds = 10 * OneSecond,
   TwentySeconds = 20 * OneSecond,
   ThirtySeconds = 30 * OneSecond,
+  FortySeconds = 40 * OneSecond,
 }
 
 /** RTK Query durations in seconds for retention, refetching, and prefetching. */
@@ -32,7 +33,7 @@ export const uiTiming = {
 export const httpPolicy = {
   retryLimit: 3,
   requestTimeoutMs: TimeMs.TenSeconds,
-  chatRequestTimeoutMs: TimeMs.TwentySeconds,
+  chatRequestTimeoutMs: TimeMs.FortySeconds,
 } as const
 
 export const sessionRetryPolicy = {
