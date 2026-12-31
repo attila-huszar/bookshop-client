@@ -9,7 +9,6 @@ import { Featured, News, TopSellers } from './components'
 export function Home() {
   const { t } = useTranslation()
 
-  const isRestoring = useAppSelector((state) => state.auth.isRestoring)
   const booksError = useAppSelector(homeBooksErrorSelector)
   const ref = useRef<HTMLDialogElement>(null)
 
@@ -21,10 +20,10 @@ export function Home() {
 
   return (
     <>
-      <Featured skipQuery={isRestoring} />
-      <TopSellers skipQuery={isRestoring} />
-      <Recommended skipQuery={isRestoring} />
-      <News skipQuery={isRestoring} />
+      <Featured />
+      <TopSellers />
+      <Recommended />
+      <News />
       <InfoDialog
         dialogRef={ref}
         message={t('home.error')}

@@ -23,7 +23,7 @@ import {
   Welcome,
 } from './Featured.style'
 
-export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
+export function Featured() {
   const { t } = useTranslation()
   const queryArgs = useAppSelector(booksQueryArgs)
   const prefetchBook = booksApi.usePrefetch('book', {
@@ -55,7 +55,6 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
     isLoading,
     isUninitialized,
   } = useBooksByPropertyQuery(BookCollection.Featured, {
-    skip: skipQuery,
     refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
   })
   const navigate = useNavigate()

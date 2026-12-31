@@ -6,7 +6,7 @@ import { CacheTime } from '@/constants/time'
 import { BookCollection } from '@/types'
 import { StyledRecommended } from './Recommended.style'
 
-export function Recommended({ skipQuery = false }: { skipQuery?: boolean }) {
+export function Recommended() {
   const { t } = useTranslation()
 
   const {
@@ -14,7 +14,6 @@ export function Recommended({ skipQuery = false }: { skipQuery?: boolean }) {
     isLoading,
     isUninitialized,
   } = useBooksByPropertyQuery(BookCollection.Recommended, {
-    skip: skipQuery,
     refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
     refetchOnReconnect: false,
   })

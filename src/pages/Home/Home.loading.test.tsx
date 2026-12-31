@@ -124,7 +124,7 @@ describe('homepage requests', () => {
     { session: 'signed-in', accessToken: 'restored-token' },
     { session: 'guest', accessToken: null },
   ])(
-    'fetches each section once after restoring a $session session',
+    'fetches each section once while restoring a $session session',
     async ({ accessToken }) => {
       const refresh = Promise.withResolvers<{ accessToken: string | null }>()
       vi.spyOn(usersApi, 'retrieveAuthTokens').mockReturnValue(refresh.promise)
@@ -143,7 +143,9 @@ describe('homepage requests', () => {
       expect(
         screen.getByRole('heading', { name: 'Featured Books' }),
       ).toBeInTheDocument()
-      expect(request).not.toHaveBeenCalled()
+      await waitFor(() => {
+        expect(request).toHaveBeenCalledTimes(4)
+      })
 
       await act(async () => {
         refresh.resolve({ accessToken })

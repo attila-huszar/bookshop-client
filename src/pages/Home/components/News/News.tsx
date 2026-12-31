@@ -6,7 +6,7 @@ import { StyledNews } from './News.style'
 import { NewsCard } from './NewsCard'
 import { NewsCardPlaceholder } from './NewsCardPlaceholder'
 
-export function News({ skipQuery = false }: { skipQuery?: boolean }) {
+export function News() {
   const { t } = useTranslation()
 
   const {
@@ -14,7 +14,6 @@ export function News({ skipQuery = false }: { skipQuery?: boolean }) {
     isLoading,
     isUninitialized,
   } = useNewsQuery(undefined, {
-    skip: skipQuery,
     refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
   })
   const reserveSpace = isLoading || isUninitialized

@@ -72,7 +72,13 @@ function shouldClearSessionCache(
   previousToken: string | null,
   nextToken: string | null,
   clearOnUnknownIdentity = false,
+  hasActiveCheckout = false,
 ): boolean {
+  // A cold start without an active checkout has nothing private to clear.
+  if (previousToken === null && !hasActiveCheckout) {
+    return false
+  }
+
   if (Boolean(previousToken) !== Boolean(nextToken)) {
     return true
   }
@@ -85,6 +91,11 @@ function shouldClearSessionCache(
   }
 
   return clearOnUnknownIdentity && previousToken !== nextToken
+}
+
+/** On a cold start, only an active checkout can hold private query data. */
+function hasActiveCheckout(state: RootState): boolean {
+  return state.payment.phase !== 'idle'
 }
 
 /** Share cookie-session restoration across callers, with bounded retries for guests. */
@@ -192,6 +203,7 @@ export const fetchAuthTokens = createAsyncThunk<
           previousToken,
           tokens.accessToken,
           mode === 'session-check',
+          hasActiveCheckout(getState()),
         )
       ) {
         dispatch(bookshopApi.util.resetApiState())

@@ -6,7 +6,7 @@ import { CacheTime } from '@/constants/time'
 import { BookCollection } from '@/types'
 import { StyledTopSellers } from './TopSellers.style'
 
-export function TopSellers({ skipQuery = false }: { skipQuery?: boolean }) {
+export function TopSellers() {
   const { t } = useTranslation()
 
   const {
@@ -14,7 +14,6 @@ export function TopSellers({ skipQuery = false }: { skipQuery?: boolean }) {
     isLoading,
     isUninitialized,
   } = useBooksByPropertyQuery(BookCollection.TopSellers, {
-    skip: skipQuery,
     refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
   })
   const reserveSpace = isLoading || isUninitialized

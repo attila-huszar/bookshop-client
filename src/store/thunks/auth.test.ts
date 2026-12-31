@@ -7,6 +7,7 @@ import { ordersApi } from '../api/ordersApi'
 import { usersApi } from '../api/usersApi'
 import { userSelector } from '../selectors'
 import { authSessionChangeCompleted } from '../slices/auth'
+import { checkoutStarted } from '../slices/payment'
 import { createAppStore } from '../store'
 import {
   bootstrapSession,
@@ -348,7 +349,7 @@ describe('authentication workflows', () => {
     },
   )
 
-  it('clears cached queries when restoring a logged-in session for a guest', async () => {
+  it('preserves public cached queries when restoring a session on a cold start', async () => {
     store.dispatch(authSessionChangeCompleted(null))
     store.dispatch(bookshopApi.util.resetApiState())
     await store.dispatch(
@@ -357,6 +358,26 @@ describe('authentication workflows', () => {
         BookCollection.Recommended,
         [],
       ),
+    )
+    vi.spyOn(usersTransport, 'retrieveAuthTokens').mockResolvedValue({
+      accessToken: 'restored-token',
+    })
+
+    await store.dispatch(fetchAuthTokens()).unwrap()
+
+    expect(store.getState().auth.accessToken).toBe('restored-token')
+    const cached = booksApi.endpoints.booksByProperty.select(
+      BookCollection.Recommended,
+    )(store.getState())
+    expect(cached.isSuccess).toBe(true)
+  })
+
+  it('clears cached queries when restoring a session on a cold start during checkout', async () => {
+    store.dispatch(authSessionChangeCompleted(null))
+    store.dispatch(bookshopApi.util.resetApiState())
+    await seedPrivateQueries()
+    store.dispatch(
+      checkoutStarted({ operationId: 'test-operation', phase: 'creating' }),
     )
     vi.spyOn(usersTransport, 'retrieveAuthTokens').mockResolvedValue({
       accessToken: 'restored-token',
