@@ -125,6 +125,28 @@ export const FeaturedCover = styled.span`
   isolation: isolate;
   display: block;
   aspect-ratio: 2 / 3;
+
+  /* Same image URL as the cover, so no extra request; kept smaller than the
+     cover so the cover remains the LCP candidate. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--cover-glow);
+    background-position: center;
+    background-size: cover;
+    border-radius: var(--border-radius);
+    filter: blur(clamp(0.7rem, 2vi, 1.75rem)) saturate(1.4);
+    transform: translateY(6%) scale(0.96);
+    opacity: 0.7;
+    pointer-events: none;
+
+    ${media.down('sm')`
+      filter: blur(0.2rem) saturate(1.4);
+      opacity: 0.5;
+    `}
+  }
 `
 
 export const SkeletonCover = styled(FeaturedCover)`
@@ -139,24 +161,6 @@ export const CoverImage = styled.img`
   object-fit: cover;
   border-radius: var(--border-radius);
   box-shadow: var(--shadow-raised);
-`
-
-export const CoverGlow = styled(CoverImage)`
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  box-shadow: none;
-  filter: blur(clamp(0.7rem, 2vi, 1.75rem)) saturate(1.4);
-  transform: translateY(11%) scale(1.17, 0.95);
-  opacity: 0.7;
-
-  ${media.down('sm')`
-    filter: blur(0.2rem) saturate(1.4);
-    transform: none;
-    clip-path: inset(calc(var(--featured-book-gap) / -2));
-    opacity: 0.5;
-  `}
 `
 
 export const FeaturedTitle = styled.span`

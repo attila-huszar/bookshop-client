@@ -11,7 +11,6 @@ import { CacheTime, uiTiming } from '@/constants/time'
 import { BookCollection } from '@/types'
 import { imagePlaceholder } from '@/assets/svg'
 import {
-  CoverGlow,
   CoverImage,
   FeaturedBook,
   FeaturedBooks,
@@ -80,6 +79,8 @@ export function Featured() {
         <FeaturedBooks>
           {featuredBooks.map((book, index) => {
             const coverSrc = book.imgUrl || imagePlaceholder
+            // Rotated side books have the largest boxes; the first also wins mobile ties.
+            const isPriority = index === 0 || index === featuredBooks.length - 1
 
             return (
               <FeaturedBook key={book.id}>
@@ -88,18 +89,12 @@ export function Featured() {
                   onMouseEnter={() => prefetchBookOnHover(book.id)}
                   onMouseLeave={prefetchBookOnHover.cancel}
                   onFocus={() => void prefetchBook(book.id)}>
-                  <FeaturedCover>
-                    <CoverGlow
-                      src={coverSrc}
-                      alt=""
-                      aria-hidden="true"
-                      fetchPriority={index === 0 ? 'high' : undefined}
-                      onError={showBookCoverPlaceholder}
-                    />
+                  <FeaturedCover
+                    style={{ '--cover-glow': `url("${coverSrc}")` }}>
                     <CoverImage
                       src={coverSrc}
                       alt={book.title}
-                      fetchPriority={index === 0 ? 'high' : undefined}
+                      fetchPriority={isPriority ? 'high' : undefined}
                       onError={showBookCoverPlaceholder}
                     />
                   </FeaturedCover>
