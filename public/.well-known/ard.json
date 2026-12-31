@@ -2,7 +2,7 @@
   "specVersion": "1.0",
   "entries": [
     {
-      "identifier": "urn:bookshop:pages-dev:api:books",
+      "identifier": "urn:air:book-shop.pages.dev:api:books",
       "displayName": "Bookshop books API",
       "type": "application/json",
       "url": "https://book-shop.pages.dev/api/books",
