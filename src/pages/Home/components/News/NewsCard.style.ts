@@ -58,3 +58,7 @@ export const ImageWrap = styled.div`
     height: 11rem;
   `}
 `
+
+export const SkeletonImageWrap = styled(ImageWrap)`
+  background-color: var(--color-surface-container);
+`

@@ -63,6 +63,10 @@ export const Image = styled.img`
   `}
 `
 
+export const SkeletonImage = styled(Image)`
+  background-color: var(--color-surface-container);
+`
+
 export const Title = styled(Link)`
   font-size: 1.125rem;
 

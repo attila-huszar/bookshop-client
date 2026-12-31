@@ -4,27 +4,37 @@ import { SwiperComponent } from '@/components/SwiperComponent'
 import { CacheTime } from '@/constants/time'
 import { StyledNews } from './News.style'
 import { NewsCard } from './NewsCard'
+import { NewsCardPlaceholder } from './NewsCardPlaceholder'
 
 export function News({ skipQuery = false }: { skipQuery?: boolean }) {
   const { t } = useTranslation()
 
-  const { data: newsItems = [] } = useNewsQuery(undefined, {
+  const {
+    data: newsItems = [],
+    isLoading,
+    isUninitialized,
+  } = useNewsQuery(undefined, {
     skip: skipQuery,
     refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
   })
+  const reserveSpace = isLoading || isUninitialized
 
-  if (!newsItems.length) {
+  if (!newsItems.length && !reserveSpace) {
     return null
   }
 
   return (
     <StyledNews>
       <h2>{t('home.news')}</h2>
-      <SwiperComponent>
-        {newsItems.map((newsItem) => (
-          <NewsCard key={newsItem.id} {...newsItem} />
-        ))}
-      </SwiperComponent>
+      {newsItems.length > 0 ? (
+        <SwiperComponent>
+          {newsItems.map((newsItem) => (
+            <NewsCard key={newsItem.id} {...newsItem} />
+          ))}
+        </SwiperComponent>
+      ) : (
+        <NewsCardPlaceholder />
+      )}
     </StyledNews>
   )
 }

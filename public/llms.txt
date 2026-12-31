@@ -1,0 +1,13 @@
+# Bookshop
+
+> Bookshop is an online bookstore demo with a storefront, catalogue search and filtering, a persistent basket, guest and account checkout with Stripe, and an admin CMS.
+
+## Pages
+
+- [Home](https://book-shop.pages.dev/): Featured books, top sellers, recommendations, and news.
+- [Books catalogue](https://book-shop.pages.dev/books): Search, filter, and paginate the book catalogue.
+- [Terms](https://book-shop.pages.dev/terms): Terms and conditions.
+
+## API
+
+- [Books API](https://book-shop.pages.dev/api/books): Public JSON endpoints for listing and searching the catalogue.

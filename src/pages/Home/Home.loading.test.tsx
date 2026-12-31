@@ -87,9 +87,7 @@ describe('home section loading', () => {
 
       expect(screen.queryByRole('status')).not.toBeInTheDocument()
       expect(screen.queryByText(/loading/i)).not.toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: heading }) !== null).toBe(
-        Component === Featured,
-      )
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
 
       act(() => {
         completeRequest(

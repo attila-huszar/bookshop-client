@@ -8,9 +8,14 @@ import { createAppStore } from '@/store/store'
 import { type Book, BookCollection } from '@/types'
 import { Recommended } from './Recommended'
 
-vi.mock('@/components/Card', () => ({
-  Card: ({ book }: { book: { title: string } }) => <div>{book.title}</div>,
-}))
+vi.mock('@/components/Card', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/Card')>()
+
+  return {
+    ...actual,
+    Card: ({ book }: { book: { title: string } }) => <div>{book.title}</div>,
+  }
+})
 
 vi.mock('@/components/SwiperComponent', () => ({
   SwiperComponent: ({ children }: { children: React.ReactNode }) => (

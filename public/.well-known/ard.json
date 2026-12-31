@@ -1,0 +1,17 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:bookshop:pages-dev:api:books",
+      "displayName": "Bookshop books API",
+      "type": "application/json",
+      "url": "https://book-shop.pages.dev/api/books",
+      "description": "Public JSON endpoints for the Bookshop book catalogue: list, search, and search options.",
+      "representativeQueries": [
+        "List the books in the catalogue",
+        "Search the catalogue for science fiction",
+        "Show featured and top selling books"
+      ]
+    }
+  ]
+}

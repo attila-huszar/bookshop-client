@@ -49,14 +49,16 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
     uiTiming.prefetchDelayMs,
   )
 
-  const { data: featuredBooks = [] } = useBooksByPropertyQuery(
-    BookCollection.Featured,
-    {
-      skip: skipQuery,
-      refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
-    },
-  )
+  const {
+    data: featuredBooks = [],
+    isLoading,
+    isUninitialized,
+  } = useBooksByPropertyQuery(BookCollection.Featured, {
+    skip: skipQuery,
+    refetchOnMountOrArgChange: CacheTime.FifteenMinutes,
+  })
   const navigate = useNavigate()
+  const reserveSpace = isLoading || isUninitialized
 
   return (
     <StyledFeatured>
@@ -74,7 +76,7 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
           {t('home.findBook')}
         </Button>
       </Welcome>
-      {featuredBooks.length > 0 && (
+      {featuredBooks.length > 0 ? (
         <FeaturedBooks>
           {featuredBooks.map((book) => {
             const coverSrc = book.imgUrl || imagePlaceholder
@@ -105,7 +107,15 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
             )
           })}
         </FeaturedBooks>
-      )}
+      ) : reserveSpace ? (
+        <FeaturedBooks aria-hidden="true">
+          {[0, 1, 2].map((slot) => (
+            <FeaturedBook key={slot}>
+              <FeaturedCover />
+            </FeaturedBook>
+          ))}
+        </FeaturedBooks>
+      ) : null}
     </StyledFeatured>
   )
 }
