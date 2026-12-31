@@ -79,7 +79,7 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
       </Welcome>
       {featuredBooks.length > 0 ? (
         <FeaturedBooks>
-          {featuredBooks.map((book) => {
+          {featuredBooks.map((book, index) => {
             const coverSrc = book.imgUrl || imagePlaceholder
 
             return (
@@ -94,11 +94,13 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
                       src={coverSrc}
                       alt=""
                       aria-hidden="true"
+                      fetchPriority={index === 0 ? 'high' : undefined}
                       onError={showBookCoverPlaceholder}
                     />
                     <CoverImage
                       src={coverSrc}
                       alt={book.title}
+                      fetchPriority={index === 0 ? 'high' : undefined}
                       onError={showBookCoverPlaceholder}
                     />
                   </FeaturedCover>
