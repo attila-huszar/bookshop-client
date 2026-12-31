@@ -1,5 +1,6 @@
 import { styled } from 'styled-components'
 import { media } from '@/styles/media.breakpoints'
+import { skeletonWave } from '@/styles/skeleton.styles'
 
 export const StyledNewsCard = styled.div`
   display: flex;
@@ -61,4 +62,5 @@ export const ImageWrap = styled.div`
 
 export const SkeletonImageWrap = styled(ImageWrap)`
   background-color: var(--color-surface-container);
+  ${skeletonWave}
 `

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { styled } from 'styled-components'
 import { media } from '@/styles/media.breakpoints'
+import { skeletonWave } from '@/styles/skeleton.styles'
 
 export const StyledCard = styled.div`
   position: relative;
@@ -65,6 +66,7 @@ export const Image = styled.img`
 
 export const SkeletonImage = styled(Image)`
   background-color: var(--color-surface-container);
+  ${skeletonWave}
 `
 
 export const Title = styled(Link)`

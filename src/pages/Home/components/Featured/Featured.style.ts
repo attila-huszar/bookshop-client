@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { styled } from 'styled-components'
 import { media } from '@/styles/media.breakpoints'
+import { skeletonWave } from '@/styles/skeleton.styles'
 
 export const StyledFeatured = styled.section`
   display: grid;
@@ -124,6 +125,11 @@ export const FeaturedCover = styled.span`
   isolation: isolate;
   display: block;
   aspect-ratio: 2 / 3;
+`
+
+export const SkeletonCover = styled(FeaturedCover)`
+  background-color: var(--color-surface-container);
+  ${skeletonWave}
 `
 
 export const CoverImage = styled.img`

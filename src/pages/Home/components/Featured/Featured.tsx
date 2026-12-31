@@ -18,6 +18,7 @@ import {
   FeaturedCover,
   FeaturedLink,
   FeaturedTitle,
+  SkeletonCover,
   StyledFeatured,
   Welcome,
 } from './Featured.style'
@@ -111,7 +112,7 @@ export function Featured({ skipQuery = false }: { skipQuery?: boolean }) {
         <FeaturedBooks aria-hidden="true">
           {[0, 1, 2].map((slot) => (
             <FeaturedBook key={slot}>
-              <FeaturedCover />
+              <SkeletonCover />
             </FeaturedBook>
           ))}
         </FeaturedBooks>

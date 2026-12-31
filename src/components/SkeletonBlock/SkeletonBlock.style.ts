@@ -1,4 +1,5 @@
 import { styled } from 'styled-components'
+import { skeletonWave } from '@/styles/skeleton.styles'
 
 export const StyledSkeletonBlock = styled.span<{
   $blockSize: string
@@ -12,4 +13,5 @@ export const StyledSkeletonBlock = styled.span<{
   margin-block-end: ${({ $blockMargin }) => $blockMargin};
   border-radius: var(--border-radius);
   background-color: var(--color-surface-container);
+  ${skeletonWave}
 `
