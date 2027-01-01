@@ -121,32 +121,8 @@ export const FeaturedLink = styled(Link)`
 `
 
 export const FeaturedCover = styled.span`
-  position: relative;
-  isolation: isolate;
   display: block;
   aspect-ratio: 2 / 3;
-
-  /* Same image URL as the cover, so no extra request; kept smaller than the
-     cover so the cover remains the LCP candidate. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background-image: var(--cover-glow);
-    background-position: center;
-    background-size: cover;
-    border-radius: var(--border-radius);
-    filter: blur(clamp(0.7rem, 2vi, 1.75rem)) saturate(1.4);
-    transform: translateY(6%) scale(0.96);
-    opacity: 0.7;
-    pointer-events: none;
-
-    ${media.down('sm')`
-      filter: blur(0.2rem) saturate(1.4);
-      opacity: 0.5;
-    `}
-  }
 `
 
 export const SkeletonCover = styled(FeaturedCover)`
@@ -160,7 +136,21 @@ export const CoverImage = styled.img`
   block-size: 100%;
   object-fit: cover;
   border-radius: var(--border-radius);
-  box-shadow: var(--shadow-raised);
+  box-shadow:
+    var(--shadow-raised),
+    0 14px 40px -4px
+      color-mix(
+        in srgb,
+        var(--cover-glow-color, var(--color-primary)) 65%,
+        transparent
+      ),
+    0 6px 20px 0
+      color-mix(
+        in srgb,
+        var(--cover-glow-accent, var(--cover-glow-color, var(--color-primary)))
+          45%,
+        transparent
+      );
 `
 
 export const FeaturedTitle = styled.span`

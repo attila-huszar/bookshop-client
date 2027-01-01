@@ -6,7 +6,7 @@ import { booksQueryArgs } from '@/store/selectors'
 import { Button } from '@/components/Button'
 import { useAppSelector } from '@/hooks/redux'
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback'
-import { showBookCoverPlaceholder } from '@/helpers/images'
+import { parseCoverPalette, showBookCoverPlaceholder } from '@/helpers/images'
 import { CacheTime, uiTiming } from '@/constants/time'
 import { BookCollection } from '@/types'
 import { imagePlaceholder } from '@/assets/svg'
@@ -81,6 +81,9 @@ export function Featured() {
             const coverSrc = book.imgUrl || imagePlaceholder
             // Rotated side books have the largest boxes; the first also wins mobile ties.
             const isPriority = index === 0 || index === featuredBooks.length - 1
+            const palette = parseCoverPalette(book.coverPalette)
+            const glowBase = palette[0]
+            const glowAccent = palette[1] ?? palette[0]
 
             return (
               <FeaturedBook key={book.id}>
@@ -90,7 +93,12 @@ export function Featured() {
                   onMouseLeave={prefetchBookOnHover.cancel}
                   onFocus={() => void prefetchBook(book.id)}>
                   <FeaturedCover
-                    style={{ '--cover-glow': `url("${coverSrc}")` }}>
+                    style={{
+                      ...(glowBase ? { '--cover-glow-color': glowBase } : {}),
+                      ...(glowAccent
+                        ? { '--cover-glow-accent': glowAccent }
+                        : {}),
+                    }}>
                     <CoverImage
                       src={coverSrc}
                       alt={book.title}

@@ -4,6 +4,7 @@ export type Book = {
   author: string | null
   genre: string
   imgUrl: string
+  coverPalette?: string | null
   description: string
   publishYear: number
   rating: number
