@@ -28,7 +28,7 @@ export function TopSellers() {
       {booksTopSellers.length > 0 ? (
         <SwiperComponent>
           {booksTopSellers.map((book) => (
-            <Card key={book.id} book={book} imageLoading="lazy" />
+            <Card key={book.id} book={book} />
           ))}
         </SwiperComponent>
       ) : (

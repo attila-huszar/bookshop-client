@@ -29,7 +29,7 @@ export function Recommended() {
       {booksRecommended.length > 0 ? (
         <SwiperComponent>
           {booksRecommended.map((book) => (
-            <Card key={book.id} book={book} imageLoading="lazy" />
+            <Card key={book.id} book={book} />
           ))}
         </SwiperComponent>
       ) : (
