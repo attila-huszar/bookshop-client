@@ -1,4 +1,4 @@
-import { lazy, Suspense, ViewTransition } from 'react'
+import { lazy, Suspense, useEffect, useState, ViewTransition } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Outlet, useLocation } from 'react-router'
 import { useChatAvailabilityQuery } from '@/store/api/chatApi'
@@ -16,6 +16,21 @@ export function Layout() {
   const { data: chatAvailability } = useChatAvailabilityQuery()
   const location = useLocation()
   const pageKey = `${location.pathname}${location.search}`
+  const [loadChat, setLoadChat] = useState(false)
+
+  useEffect(() => {
+    // Defer the chat chunk until the browser is idle so it doesn't compete
+    // with critical initial resources.
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => setLoadChat(true), {
+        timeout: 2000,
+      })
+      return () => window.cancelIdleCallback(id)
+    }
+
+    const id = window.setTimeout(() => setLoadChat(true), 0)
+    return () => window.clearTimeout(id)
+  }, [])
 
   return (
     <StyledLayout>
@@ -33,7 +48,7 @@ export function Layout() {
         </ViewTransition>
       </MainContent>
       <Footer />
-      {chatAvailability?.enabled && (
+      {chatAvailability?.enabled && loadChat && (
         <Suspense fallback={null}>
           <BookshopChat />
         </Suspense>
